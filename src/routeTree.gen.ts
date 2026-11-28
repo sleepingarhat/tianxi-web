@@ -54,6 +54,7 @@ import { Route as WatchlistRouteImport } from './routes/watchlist'
 import { Route as WithdrawalsRouteImport } from './routes/withdrawals'
 import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticated/account'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
+import { Route as ApiMcpRouteImport } from './routes/api/mcp'
 import { Route as CheckoutReturnRouteImport } from './routes/checkout.return'
 import { Route as EngineIndexRouteImport } from './routes/engine.index'
 import { Route as EngineAuditRouteImport } from './routes/engine.audit'
@@ -348,6 +349,11 @@ const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
   id: '/admin',
   path: '/admin',
   getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const ApiMcpRoute = ApiMcpRouteImport.update({
+  id: '/api/mcp',
+  path: '/api/mcp',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const CheckoutReturnRoute = CheckoutReturnRouteImport.update({
   id: '/checkout/return',
@@ -775,6 +781,7 @@ export interface FileRoutesByFullPath {
   '/withdrawals': typeof WithdrawalsRoute
   '/account': typeof AuthenticatedAccountRouteWithChildren
   '/admin': typeof AuthenticatedAdminRouteWithChildren
+  '/api/mcp': typeof ApiMcpRoute
   '/checkout/return': typeof CheckoutReturnRoute
   '/engine/audit': typeof EngineAuditRoute
   '/engine/backtest': typeof EngineBacktestRoute
@@ -888,6 +895,7 @@ export interface FileRoutesByTo {
   '/watchlist': typeof WatchlistRoute
   '/withdrawals': typeof WithdrawalsRoute
   '/account': typeof AuthenticatedAccountRouteWithChildren
+  '/api/mcp': typeof ApiMcpRoute
   '/checkout/return': typeof CheckoutReturnRoute
   '/engine/audit': typeof EngineAuditRoute
   '/engine/backtest': typeof EngineBacktestRoute
@@ -1005,6 +1013,7 @@ export interface FileRoutesById {
   '/withdrawals': typeof WithdrawalsRoute
   '/_authenticated/account': typeof AuthenticatedAccountRouteWithChildren
   '/_authenticated/admin': typeof AuthenticatedAdminRouteWithChildren
+  '/api/mcp': typeof ApiMcpRoute
   '/checkout/return': typeof CheckoutReturnRoute
   '/engine/audit': typeof EngineAuditRoute
   '/engine/backtest': typeof EngineBacktestRoute
@@ -1122,6 +1131,7 @@ export interface FileRouteTypes {
     | '/withdrawals'
     | '/account'
     | '/admin'
+    | '/api/mcp'
     | '/checkout/return'
     | '/engine/audit'
     | '/engine/backtest'
@@ -1235,6 +1245,7 @@ export interface FileRouteTypes {
     | '/watchlist'
     | '/withdrawals'
     | '/account'
+    | '/api/mcp'
     | '/checkout/return'
     | '/engine/audit'
     | '/engine/backtest'
@@ -1351,6 +1362,7 @@ export interface FileRouteTypes {
     | '/withdrawals'
     | '/_authenticated/account'
     | '/_authenticated/admin'
+    | '/api/mcp'
     | '/checkout/return'
     | '/engine/audit'
     | '/engine/backtest'
@@ -1466,6 +1478,7 @@ export interface RootRouteChildren {
   ValueTrendRoute: typeof ValueTrendRoute
   WatchlistRoute: typeof WatchlistRoute
   WithdrawalsRoute: typeof WithdrawalsRoute
+  ApiMcpRoute: typeof ApiMcpRoute
   CheckoutReturnRoute: typeof CheckoutReturnRoute
   EngineAuditRoute: typeof EngineAuditRoute
   EngineBacktestRoute: typeof EngineBacktestRoute
@@ -1833,6 +1846,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin'
       preLoaderRoute: typeof AuthenticatedAdminRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/api/mcp': {
+      id: '/api/mcp'
+      path: '/api/mcp'
+      fullPath: '/api/mcp'
+      preLoaderRoute: typeof ApiMcpRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/checkout/return': {
       id: '/checkout/return'
@@ -2444,6 +2464,7 @@ const rootRouteChildren: RootRouteChildren = {
   ValueTrendRoute: ValueTrendRoute,
   WatchlistRoute: WatchlistRoute,
   WithdrawalsRoute: WithdrawalsRoute,
+  ApiMcpRoute: ApiMcpRoute,
   CheckoutReturnRoute: CheckoutReturnRoute,
   EngineAuditRoute: EngineAuditRoute,
   EngineBacktestRoute: EngineBacktestRoute,
