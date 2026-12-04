@@ -10,6 +10,8 @@ import { OverflowTicker } from "./OverflowTicker";
 import { WatchNotificationsBell } from "./WatchNotificationsBell";
 import { TierBadge } from "./gates/TierBadge";
 import { useTier, useFoundingInfo } from "@/lib/useTier";
+import { SiteSearchBubble } from "./search/SiteSearchBubble";
+import { TierGate } from "./gates/TierGate";
 import { RACE_DAY_NAV_LABEL } from "@/lib/today-dashboard";
 
 
@@ -245,6 +247,7 @@ export function AppShell({
         ) : null}
 
         <main className={`${columns ? "tx-main " : ""}flex-1 pb-28 lg:pb-10`}>{children}</main>
+        <TierGate min="pro" feature="站內 AI 搜尋" silent><SiteSearchBubble /></TierGate>
 
         <nav className={`lg:hidden fixed bottom-0 left-1/2 z-40 grid w-full -translate-x-1/2 auto-cols-fr grid-flow-col gap-0.5 border-t border-tan/10 bg-deep px-1 pb-[calc(8px+env(safe-area-inset-bottom))] pt-2 ${wide ? "max-w-[1040px] xl:max-w-[1200px]" : "max-w-[440px] md:max-w-[880px] lg:max-w-[1040px] xl:max-w-[1200px]"}`}>
           {BOTNAV.map((item) => {

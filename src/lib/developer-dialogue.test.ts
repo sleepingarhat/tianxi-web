@@ -146,7 +146,7 @@ describe("與開發者對話", () => {
     const shell = readFileSync(join(root, "src/components/tx/AppShell.tsx"), "utf8");
     const home = readFileSync(join(root, "src/components/tx/EngineLanding.tsx"), "utf8");
     const fn = readFileSync(join(root, "src/lib/developer-dialogue.functions.ts"), "utf8");
-    const sql = readFileSync(join(root, "drizzle/migrations/0047_developer_dialogue.sql"), "utf8");
+    const sql = readFileSync(join(root, "drizzle/migrations/0048_developer_dialogue.sql"), "utf8");
     for (const src of [dialogue, thread, shell, home]) expect(src).toContain("與開發者對話");
     expect(layout).toContain("<Outlet />");
     expect(layout).toContain('createFileRoute("/dialogue")');

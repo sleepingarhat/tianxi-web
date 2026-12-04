@@ -70,3 +70,4 @@
 - Results verify displayed 賽事日期 before writes; fallback pages stay pending. RESULT race timeouts always alert; meeting/job suppression requires nonempty valid future starts. Why: fallback pages and missing D1 timing certify neither identity nor pre-race status.
 
 - Reconciliation HTTP/RPC uses server-verified guest result-only allowlists; raw frozen readers stay internal, members send bearer auth, identity changes clear private caches. Why: alternate endpoints/caches cannot bypass hidden-race protection.
+- Pro AI search/MCP proxy check Pro server-side; MCP tokens hashed. Why: UI gate is cosmetic.

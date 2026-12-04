@@ -7,6 +7,8 @@ import { FreeStageRoadmap } from "@/components/tx/FreeStageRoadmap";
 import { FoundingMemberOffer } from "@/components/tx/FoundingMemberOffer";
 import { MembershipStatus } from "@/components/tx/MembershipStatus";
 import {CryptoPasses} from '@/components/tx/CryptoPasses';
+import { McpTokens } from "@/components/tx/search/McpTokens";
+import { TierGate } from "@/components/tx/gates/TierGate";
 import { PaymentTestModeBanner } from "@/components/PaymentTestModeBanner";
 import { FREE_STAGE_GOAL_MEMBERS, PRO_WEEKLY_PRICE_HKD } from "@/lib/freeStage";
 import { useFoundingInfo } from "@/lib/founding-info";
@@ -122,6 +124,7 @@ function MembershipPage() {
         </p>
       </Card>
 
+      <TierGate min="pro" feature="MCP 專屬 Token" silent><McpTokens /></TierGate>
       <p className="mx-4 mt-2 text-[11px] text-ink-3">Pro 開發者只讀 API 文件：<Link to="/developers" className="text-gold">/developers</Link></p>
       <Disclaimer extra="天喜為分析平台，不提供投注服務，亦不保證任何回報。" />
     </AppShell>

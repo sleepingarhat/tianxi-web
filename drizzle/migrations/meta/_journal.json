@@ -334,8 +334,15 @@
     {
       "idx": 47,
       "version": "7",
-      "when": 1795700000000,
-      "tag": "0047_developer_dialogue",
+      "when": 1795809952460,
+      "tag": "0047_pro_mcp_tokens",
+      "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1795809952461,
+      "tag": "0048_developer_dialogue",
       "breakpoints": true
     }
   ]
