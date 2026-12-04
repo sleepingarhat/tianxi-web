@@ -7,3 +7,4 @@
 - P&L/detail share exoticPoolOptions; verified ranks 1–5, original triples, duplicate stakes, sum dividends. Cron archives resultsall raw/SHA; trios prove losing tickets without inventing main payouts. Why: automatic auditable settlement.
 - Admin notes wrap on desktop and stack on mobile; cross-race trio reconciliation uses ExoticTrioPools apart from single-race aggregates. Why: readable notes and separate accounting scopes.
 - Audit real flows separately; starts need evidence, DNF is not withdrawal; actual/frozen jockey lineage stays separate.
+- Membership setting actions verify the current admin role server-side and use the existing settings RLS and gate RPC; the admin panel never grants membership itself. Why: editing the UI cannot escalate privileges or rewrite the locked founding cap.

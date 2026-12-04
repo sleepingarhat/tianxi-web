@@ -1,7 +1,5 @@
--- DRAFT ONLY — 唔自動 apply 生產。
 -- 「與開發者對話」：公開可讀嘅帖同分支回覆。寫入必須係已登入會員（auth.uid），
 -- 唔經會籍閘、唔授予 Pro。管理帳號用現有 has_role(..., 'admin') 隱藏或關閉整串。
--- 套用前頁面會顯示「對話區尚未啟用」。
 
 CREATE TABLE public.developer_dialogue (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -35,7 +33,6 @@ GRANT INSERT (body, parent_id, author_id, author_label, staff, root_id) ON publi
 GRANT UPDATE (hidden_at, hidden_by, closed_at, closed_by) ON public.developer_dialogue TO authenticated;
 GRANT ALL ON public.developer_dialogue TO service_role;
 
--- 唔加 FORCE：觸發器係 SECURITY DEFINER，要睇到已隱藏帖同 auth.users 先可以守規則。
 ALTER TABLE public.developer_dialogue ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY developer_dialogue_read ON public.developer_dialogue

@@ -108,7 +108,7 @@ export async function runNotifyEventsJob() {
               event_type: event.type,
               event_date: (event.meeting_date as string) || null,
               title: msg.title,
-              payload: { ...event, _message: msg } as unknown as Json,
+              payload: { ...event, _message: msg } as unknown as NonNullable<Json>,
             },
             { onConflict: 'user_id,event_key', ignoreDuplicates: true },
           )

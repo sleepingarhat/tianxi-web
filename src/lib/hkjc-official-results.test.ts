@@ -96,4 +96,13 @@ describe('replaced-by-standby horse listed without number or placing (2026-11-08
     expect(()=>verifyUnnumberedReplacedRunners(['L028'],{...ev,cardIds:['horse_L028']})).toThrow('official-result-runner-invalid');
     expect(()=>verifyUnnumberedReplacedRunners(['L028'],{...ev,changes:[{...notice,kind:'other'}]})).toThrow('official-result-runner-invalid');
   });
+  it('ignores a blank standby that is off-card and absent from the frozen race record',()=>{
+    const frozenIds = new Set(['horse_K001','horse_K002']);
+    expect(verifyUnnumberedReplacedRunners(['L028'],{...ev,changes:[],frozenIds})).toEqual({ ignored: ['L028'] });
+  });
+  it('still requires a notice when the horse is in the frozen record or no frozen rows were read',()=>{
+    expect(()=>verifyUnnumberedReplacedRunners(['L028'],{...ev,changes:[],frozenIds:new Set(['horse_L028'])})).toThrow('official-result-runner-invalid');
+    expect(()=>verifyUnnumberedReplacedRunners(['L028'],{...ev,changes:[],frozenIds:new Set()})).toThrow('official-result-runner-invalid');
+    expect(()=>verifyUnnumberedReplacedRunners(['L028'],{...ev,changes:[],frozenIds:new Set(['horse_K001']),cardIds:['horse_L028']})).toThrow('official-result-runner-invalid');
+  });
 });

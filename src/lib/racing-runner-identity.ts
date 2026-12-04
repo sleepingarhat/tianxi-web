@@ -5,7 +5,17 @@ export function resultsForFrozenIdentity<T extends RunnerIdentity & { finishingP
   frozen: RunnerIdentity[], results: T[], verifiedWithdrawnIds: ReadonlySet<string>,
 ): T[] {
   const originals = new Set(frozen.map(r => `${r.raceNumber}:${r.horseId}`));
-  return results.filter(r => originals.has(`${r.raceNumber}:${r.horseId}`) || r.finishingPosition != null || !verifiedWithdrawnIds.has(`${r.raceNumber}:${r.horseId}`));
+  const frozenRaces = new Set(frozen.map(r => r.raceNumber));
+  return results.filter(r => !isOffRecordStandby(r, originals, frozenRaces)).filter(r => originals.has(`${r.raceNumber}:${r.horseId}`) || r.finishingPosition != null || !verifiedWithdrawnIds.has(`${r.raceNumber}:${r.horseId}`));
+}
+
+/**
+ * A standby listed with no saddle number and no placing that never entered
+ * this race's frozen record cannot affect picks or settlement. Requires the
+ * race to have frozen rows so a missing freeze never passes silently.
+ */
+function isOffRecordStandby(r: { raceNumber: number; horseNumber?: number | null; horseId?: string; finishingPosition?: number | null }, originals: ReadonlySet<string>, frozenRaces: ReadonlySet<number>) {
+  return r.horseNumber == null && r.finishingPosition == null && !!r.horseId && frozenRaces.has(r.raceNumber) && !originals.has(`${r.raceNumber}:${r.horseId}`);
 }
 
 export function identityMatchedEntry<T extends { horseId?: string; id?: string }>(horseId: string | undefined, entry: T | undefined): T | undefined {
@@ -38,7 +48,10 @@ export function verifyRunnerIdentities(frozen: RunnerIdentity[], card: RunnerIde
   const original = new Map(frozen.map(r => [key(r), r.horseId]));
   const withdrawnIds = new Set(frozen.filter(r => officiallyWithdrawn.has(key(r))).map(r => `${r.raceNumber}:${r.horseId}`));
   const resultNumbers = new Set<string>();
+  const originals = new Set(frozen.map(r => `${r.raceNumber}:${r.horseId}`));
+  const frozenRaces = new Set(frozen.map(r => r.raceNumber));
   for (const r of results) {
+    if (isOffRecordStandby(r, originals, frozenRaces) && !horses.has(`${r.raceNumber}:${r.horseId}`)) continue;
     // Official result CSV also retains withdrawn identities without a race number
     // or placing. Accept only exact archived-withdrawal identities, never finishers.
     if (r.horseNumber == null && r.finishingPosition == null && withdrawnIds.has(`${r.raceNumber}:${r.horseId}`)) continue;

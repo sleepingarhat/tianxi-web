@@ -102,11 +102,18 @@ export function verifyOfficialResultCoverage(results: OfficialRunnerResult[], ca
  * official replaced/scratched notice for this race, announced before lock.
  * Missing notices, names, lock time or a horse still on the card all fail.
  */
-export function verifyUnnumberedReplacedRunners(horseCodes: string[], ev: { raceNumber: number; lockAt: string | null; cardIds: string[]; names: ReadonlyMap<string, string>; changes: HkjcChange[] | null }) {
+export function verifyUnnumberedReplacedRunners(horseCodes: string[], ev: { raceNumber: number; lockAt: string | null; cardIds: string[]; names: ReadonlyMap<string, string>; changes: HkjcChange[] | null; frozenIds?: ReadonlySet<string> | null }) {
+  const ignored: string[] = [];
   for (const code of horseCodes) {
     const horseId = `horse_${code}`;
+    if (ev.cardIds.includes(horseId) || ev.cardIds.includes(code)) throw new Error('official-result-runner-invalid');
+    // A standby with no number and no placing that never entered this race's
+    // frozen record cannot affect any pick or settlement: ignore it. Requires a
+    // non-empty frozen race read; otherwise the notice rule below still applies.
+    if (ev.frozenIds && ev.frozenIds.size > 0 && !ev.frozenIds.has(horseId) && !ev.frozenIds.has(code)) { ignored.push(code); continue; }
     if (!ev.lockAt || !ev.changes || ev.cardIds.includes(horseId) || ev.cardIds.includes(code)) throw new Error('official-result-runner-invalid');
     const notice = unnumberedPrelockWithdrawal(ev.changes, { raceNumber: ev.raceNumber, horseNumber: null, horseId, finishingPosition: null }, ev.names.get(horseId), ev.lockAt);
     if (!notice) throw new Error('official-result-runner-invalid');
   }
+  return { ignored };
 }

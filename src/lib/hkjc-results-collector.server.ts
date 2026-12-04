@@ -41,14 +41,16 @@ export async function collectOfficialRace(date: string, venue: string, raceNumbe
     // A horse replaced by a standby appears with no number and no placing.
     // Accept it only with one dated official notice before the day lock (first post − 90 min).
     const ids = unnumberedBlank.map(id=>`horse_${id}`);
-    const [names, posts] = await Promise.all([
+    const [names, posts, frozen] = await Promise.all([
       publicRacingQuery<{id:string;nameCh:string}>(`SELECT id,name_ch nameCh FROM horses WHERE id IN (${ids.map(()=>'?').join(',')})`,ids),
       publicRacingQuery<{postTime:string|null}>(`SELECT DISTINCT post_time postTime FROM entries_upcoming WHERE race_date=? AND venue=? AND race_number>0`,[date,venue]),
+      publicRacingQuery<{horseId:string}>(`SELECT DISTINCT horse_id horseId FROM prediction_log WHERE date=? AND engine='v12' AND variant='baseline' AND race_number=?`,[date,raceNumber]),
     ]);
     const starts = posts.map(p=>raceStartedAt(p.postTime,date));
     const lockAt = starts.length && starts.every(t=>t!=null) ? new Date(Math.min(...starts as number[]) - DAY_LOCK_MS).toISOString() : null;
     verifyUnnumberedReplacedRunners(unnumberedBlank, {
       raceNumber, lockAt, cardIds: card.map(r=>r.horseId),
+      frozenIds: new Set(frozen.map(f=>f.horseId)),
       names: new Map(names.map(n=>[n.id,n.nameCh])),
       changes: changes?.venue===venue ? changes.changes as unknown as import('./hkjc-changes').HkjcChange[] : null,
     });
