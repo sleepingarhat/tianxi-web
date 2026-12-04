@@ -675,6 +675,28 @@ export type Database = {
         }
         Relationships: []
       }
+      profiles: {
+        Row: {
+          avatar_id: number
+          display_name: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          avatar_id: number
+          display_name: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          avatar_id?: number
+          display_name?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       push_delivery_receipts: {
         Row: {
           delivered_at: string
@@ -1608,7 +1630,25 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      member_public_profiles: {
+        Row: {
+          avatar_id: number | null
+          display_name: string | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          avatar_id?: number | null
+          display_name?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          avatar_id?: number | null
+          display_name?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       _membership_entitlement: { Args: { uid: string }; Returns: Json }
@@ -1660,6 +1700,7 @@ export type Database = {
         Returns: undefined
       }
       crypto_pass_until: { Args: { env: string; uid: string }; Returns: string }
+      default_display_name: { Args: { email: string }; Returns: string }
       founding_cap: { Args: Record<PropertyKey, never>; Returns: number }
       has_role: {
         Args: {

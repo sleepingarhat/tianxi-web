@@ -344,6 +344,20 @@
       "when": 1796385758393,
       "tag": "0048_developer_dialogue",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1796387175783,
+      "tag": "0049_member_profiles",
+      "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1796393412364,
+      "tag": "0050_profiles_public_projection",
+      "breakpoints": true
     }
   ]
 }

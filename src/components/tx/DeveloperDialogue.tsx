@@ -19,6 +19,7 @@ import {
   moderateDialogue,
 } from "@/lib/developer-dialogue.functions";
 import { useAuthState } from "@/lib/useAuthState";
+import { avatarById } from "@/lib/member-avatars";
 
 import { Card, Loading, PageHead, Pill, TxCta } from "./ui";
 import { Textarea } from "@/components/ui/textarea";
@@ -27,12 +28,23 @@ function PostBody({ post, parentLabel }: { post: DialoguePost; parentLabel?: str
   return (
     <article className={`min-w-0 ${post.hidden ? "opacity-60" : ""}`}>
       <header className="flex items-start gap-2.5">
-        <span
-          aria-hidden
-          className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-deep font-serif-tc text-[14px] font-bold text-gold-strong"
-        >
-          {(post.authorLabel || "會").slice(0, 1)}
-        </span>
+        {avatarById(post.authorAvatar) ? (
+          <img
+            src={avatarById(post.authorAvatar)!.url}
+            alt=""
+            width={36}
+            height={36}
+            loading="lazy"
+            className="h-9 w-9 shrink-0 rounded-full bg-paper-2 object-cover ring-1 ring-hairline"
+          />
+        ) : (
+          <span
+            aria-hidden
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-deep font-serif-tc text-[14px] font-bold text-gold-strong"
+          >
+            {(post.authorLabel || "會").slice(0, 1)}
+          </span>
+        )}
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-center gap-1.5">
             <span className="font-serif-tc text-[14px] font-bold text-ink">{post.authorLabel}</span>

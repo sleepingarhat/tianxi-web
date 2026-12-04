@@ -4,6 +4,7 @@ import { getRequest } from "@tanstack/react-start/server";
 import {
   DIALOGUE_PAGE_SIZE,
   dialogueErrorMessage,
+  publicAuthorLabel,
   toDialoguePost,
   type DialogueDb,
   type DialogueModeration,
@@ -67,6 +68,25 @@ function fail(error: QueryError): void {
   if (error) throw new Error(dialogueErrorMessage(`${error.code ?? ""} ${error.message}`));
 }
 
+type ProfileMap = Map<string, { name: string; avatar: number }>;
+
+/** 讀作者最新顯示名稱同頭像；讀唔到就用帖文原有名稱。 */
+async function profilesFor(db: DialogueDb, rows: DialogueRow[]): Promise<ProfileMap> {
+  const ids = [...new Set(rows.map((r) => r.author_id))];
+  const map: ProfileMap = new Map();
+  if (!ids.length) return map;
+  const res = await (db as unknown as SupabaseClient)
+    .from("member_public_profiles").select("user_id,display_name,avatar_id").in("user_id", ids);
+  for (const p of (res.data ?? []) as { user_id: string; display_name: string; avatar_id: number }[])
+    map.set(p.user_id, { name: p.display_name, avatar: p.avatar_id });
+  return map;
+}
+
+function withProfile(post: DialoguePost, row: DialogueRow, map: ProfileMap): DialoguePost {
+  const p = map.get(row.author_id);
+  return p ? { ...post, authorLabel: publicAuthorLabel(p.name), authorAvatar: p.avatar } : post;
+}
+
 function rowsOf(data: unknown): DialogueRow[] {
   return Array.isArray(data) ? (data as DialogueRow[]) : [];
 }
@@ -98,8 +118,11 @@ export async function listDialogueFeed(
       counts.set(row.root_id, (counts.get(row.root_id) ?? 0) + 1);
     }
   }
+  const profiles = await profilesFor(db, page);
   return {
-    posts: page.map((row) => toDialoguePost(row, userId, counts.get(row.id) ?? 0)),
+    posts: page.map((row) =>
+      withProfile(toDialoguePost(row, userId, counts.get(row.id) ?? 0), row, profiles),
+    ),
     hasMore,
   };
 }
@@ -128,9 +151,11 @@ export async function readDialogueThread(
     .neq("id", rootId)
     .order("created_at", { ascending: true });
   fail(replies.error);
+  const replyRows = rowsOf(replies.data);
+  const profiles = await profilesFor(db, [rootRow, ...replyRows]);
   return {
-    root: toDialoguePost(rootRow, userId),
-    replies: rowsOf(replies.data).map((row) => toDialoguePost(row, userId)),
+    root: withProfile(toDialoguePost(rootRow, userId), rootRow, profiles),
+    replies: replyRows.map((row) => withProfile(toDialoguePost(row, userId), row, profiles)),
   };
 }
 
@@ -146,7 +171,8 @@ export async function insertDialoguePost(
     .select(COLUMNS)
     .single();
   fail(inserted.error);
-  return toDialoguePost(inserted.data as DialogueRow, userId);
+  const row = inserted.data as DialogueRow;
+  return withProfile(toDialoguePost(row, userId), row, await profilesFor(db, [row]));
 }
 
 export async function moderateDialoguePost(

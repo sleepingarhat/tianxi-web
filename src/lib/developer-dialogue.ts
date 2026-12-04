@@ -10,6 +10,7 @@ export type DialoguePost = {
   rootId: string;
   parentId: string | null;
   authorLabel: string;
+  authorAvatar?: number | null;
   staff: boolean;
   mine: boolean;
   body: string;
