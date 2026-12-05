@@ -52,3 +52,24 @@
 - 尚待：Cloudflare搜尋設定與公開入口確認、產品特徵分數權限答案、後端配對修正、正式SQL批准／套用、iPhone裝置及真人收件驗收；全部維持未完成。連接恢復已核實，不再列為憑證阻塞。
 
 Owner preview 持續保留：https://olive-river-6vdxpz.pages.grok.bot/
+
+## 16:09 HKT發布讀回及下一步基線（取代較早未發布狀態）
+
+- 正式站已提供新發布記錄「Pro特徵分數與安全收尾發布」；首頁、官方資料、賽日、留言及日誌皆200，前端倉首次同步 `5a80525`。973項測試重跑通過，預覽build OK。
+- 發布工具仍列較早深度掃描兩項critical：第1場公開分數屬明確保留規則；registered完整特徵分數已由本次經獨立覆核修正，但未重掃，不能宣稱報告已清除。其他角色／Worker配對問題仍未完成，沒有忽略警告。
+- 390×844 Chromium單次觀察（不是iPhone實機或壓力測試）：
+
+| 頁面 | HTTP | 首byte ms | DOM載入 ms | 同源請求 | 溢出／pageerror |
+|---|---:|---:|---:|---:|---|
+| `/` | 200 | 1340 | 1937 | 56 | 無 |
+| `/official` | 200 | 59 | 251 | 51 | 無 |
+| `/today` | 200 | 876 | 1223 | 71 | 無 |
+| `/dialogue` | 200 | 57 | 177 | 53 | 無 |
+| `/dev-log` | 200 | 80 | 669 | 49 | 無 |
+
+每頁觀察4秒，賽日8秒；賽日未見重複同源路徑，其餘重複只有平台分析 `/__l5e/trackevents`，不能當資料重讀。曾誤以`/raceday`核查而回404，已依實際路由改查`/today`，不新增別名。首次首頁與後續頁面快取條件不同，不能直接比較或據此升級資料庫。
+
+- 隔離測試會員在預覽實際搜尋「凍結」回8筆，沒有搜尋錯誤；沒有變更會員資格。正式站只做匿名頁面讀回，不能冒稱已在正式站登入驗權。
+- Cloudflare連接28/10讀到現有搜尋的`public_endpoint_params.enabled=true`、`default_domain_enabled=true`及`mcp.disabled=false`。同一連接經受保護 `/autorag/rags/{id}/search` 查詢回200及官方搜尋資料；回應是`result.data[].content`，不是目前公開端點的`result.chunks`。下一批先替換伺服器接線及DTO、驗證Pro搜尋／MCP，再關閉公開設定；確認已提出，暫未修改。
+- 通知具體缺口：`JOB_TICK_WATCHES`只登記派彩；horse-watch／raceday-alerts沒有寫心跳，排程停跑可能不入現有心跳告警。`deliverWatchDigest`／`deliverEventPush`對既存receipt返回true，呼叫方可能將重试當新增送達；provider成功後receipt失敗則下一次可能重送。需隔離重現、區分新增接受與已接受、核對可行的持久化語義；沒有聲稱Web Push能保證exactly-once或真人收件。
+- 所有新增程式修正留待獨立覆核，未混入本次發布。正式角色SQL、Cloudflare公開設定、原凍結、A線、收費閘及密鑰均未更改；iPhone裝置／真人收件仍需擁有人提供真機操作。
