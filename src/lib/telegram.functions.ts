@@ -2,9 +2,14 @@ import {createServerFn} from '@tanstack/react-start';
 import {requireTier} from './tier.server';
 export const getTelegramLink=createServerFn({method:'POST'}).middleware([requireTier('registered')]).handler(async({context})=>{
   const {memberBotConfigured,proChannelConfigured}=await import('./telegram.server');
-  const r=await context.supabase.from('telegram_links').select('telegram_username,dm_blocked,pro_joined_at,pro_removed_at').eq('user_id',context.userId).maybeSingle();
+  const r=await context.supabase.from('telegram_links').select('telegram_username,telegram_user_id,dm_blocked,pro_joined_at,pro_removed_at').eq('user_id',context.userId).maybeSingle();
   if(r.error)throw new Error('Telegram 連結未能讀取');
-  return {configured:memberBotConfigured(),linked:!!r.data,username:r.data?.telegram_username,dmBlocked:r.data?.dm_blocked ?? false,proJoined:!!r.data?.pro_joined_at && !r.data?.pro_removed_at,proConfigured:proChannelConfigured()};
+  let membership={joined:!!r.data?.pro_joined_at && !r.data?.pro_removed_at,verified:false,role:null as string|null};
+  if(r.data && proChannelConfigured()){
+    const {syncProChannelMembership}=await import('./telegram-pro.server');
+    membership=await syncProChannelMembership({userId:context.userId,telegramUserId:r.data.telegram_user_id,proJoinedAt:r.data.pro_joined_at,proRemovedAt:r.data.pro_removed_at});
+  }
+  return {configured:memberBotConfigured(),linked:!!r.data,username:r.data?.telegram_username,dmBlocked:r.data?.dm_blocked ?? false,proJoined:membership.joined,proVerified:membership.verified,proRole:membership.role,proConfigured:proChannelConfigured()};
 });
 export const createTelegramLinkToken=createServerFn({method:'POST'}).middleware([requireTier('registered')]).handler(async({context})=>{
   const {memberBotConfigured}=await import('./telegram.server');if(!memberBotConfigured())throw new Error('會員 Telegram Bot 尚未設定');
@@ -21,7 +26,10 @@ export const unlinkTelegram=createServerFn({method:'POST'}).middleware([requireT
 });
 export const requestProChannelInvite=createServerFn({method:'POST'}).middleware([requireTier('registered')]).handler(async({context})=>{
   const {jobMembership}=await import('./job-membership.server');if(!(await jobMembership(context.userId)).hasPro)throw new Error('Pro 頻道只限 Pro 會員');
-  const r=await context.supabase.from('telegram_links').select('chat_id').eq('user_id',context.userId).maybeSingle();if(r.error || !r.data)throw new Error('請先連結 Telegram');
+  const r=await context.supabase.from('telegram_links').select('chat_id,telegram_user_id,pro_joined_at,pro_removed_at').eq('user_id',context.userId).maybeSingle();if(r.error || !r.data)throw new Error('請先連結 Telegram');
+  const {syncProChannelMembership}=await import('./telegram-pro.server');
+  const membership=await syncProChannelMembership({userId:context.userId,telegramUserId:r.data.telegram_user_id,proJoinedAt:r.data.pro_joined_at,proRemovedAt:r.data.pro_removed_at});
+  if(membership.joined)return {url:null,alreadyJoined:true};
   const {supabaseAdmin}=await import('@/integrations/supabase/client.server');
   const reservation=await supabaseAdmin.rpc('reserve_telegram_invite',{uid:context.userId});if(reservation.error)throw new Error('每日最多申請 3 次，請稍後再試');
   const {tg}=await import('./telegram.server');const chat=process.env['TELEGRAM_PRO_CHAT_ID'];if(!chat)throw new Error('Pro 頻道尚未設定');
@@ -29,5 +37,5 @@ export const requestProChannelInvite=createServerFn({method:'POST'}).middleware(
   if(!response.ok || !response.result)throw new Error(response.description ?? '邀請未能建立');
   const saved=await supabaseAdmin.from('telegram_pro_invites').update({invite_link:response.result.invite_link}).eq('id',Number(reservation.data));
   if(saved.error){await tg('revokeChatInviteLink',{chat_id:chat,invite_link:response.result.invite_link});throw new Error('邀請未能儲存');}
-  await tg('sendMessage',{chat_id:r.data.chat_id,text:'加入天喜 Pro 頻道（1 小時內有效）：'+response.result.invite_link});return {url:response.result.invite_link};
+  await tg('sendMessage',{chat_id:r.data.chat_id,text:'加入天喜 Pro 頻道（1 小時內有效）：'+response.result.invite_link});return {url:response.result.invite_link,alreadyJoined:false};
 });

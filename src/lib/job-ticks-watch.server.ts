@@ -8,20 +8,23 @@
  * failures surface in the health page "告警紀錄" automatically. Dedupe 12h,
  * recovery notice within 24h — same semantics as runAlertChecks.
  */
-import { isJobTickStale, JOB_TICK_WATCHES, jobTickKey, parseJobTick, type JobTickPayload } from './job-ticks';
+import { isJobTickStale, JOB_TICK_WATCHES, jobTickKey, parseJobTick, type JobTickPayload, type JobTickWatch } from './job-ticks';
 
 const DEDUPE_MS = 12 * 60 * 60_000;
 const RECOVERY_MS = 24 * 60 * 60_000;
 
-export type JobTickCheck = { key: string; label: string; fail: string | null; at: string | null };
+export type JobTickCheck = { key: string; label: string; fail: string | null; at: string | null; inactive?: boolean };
 
 export function jobTickCheck(
   raw: unknown,
-  watch: { job: string; label: string; maxAgeMs: number },
+  watch: JobTickWatch,
   now = new Date(),
 ): JobTickCheck {
   const key = jobTickKey(watch.job);
   const tick = parseJobTick(raw);
+  if (watch.activeUtc && (now.getUTCHours() < watch.activeUtc.from || now.getUTCHours() >= watch.activeUtc.to)) {
+    return { key, label: watch.label, fail: null, at: tick?.at ?? null, inactive: true };
+  }
   if (!tick) return { key, label: watch.label, fail: `${watch.label}心跳：從未寫入或無法解析`, at: null };
   const atMs = Date.parse(tick.at);
   if (!Number.isFinite(atMs) || now.getTime() - atMs > watch.maxAgeMs) {
@@ -79,7 +82,7 @@ export async function runJobTickAlertsWith(
     if (due) messages.push(`🚨 ${c.fail}`);
     upserts.push({ key: `alert:${c.key}`, value: { fail: c.fail, sent_at: due ? nowIso : p.sent_at } });
   }
-  for (const c of checks.filter(x => !x.fail)) {
+  for (const c of checks.filter(x => !x.fail && !x.inactive)) {
     const p = prev.get(c.key)!;
     const lastSent = p.sent_at ? Date.parse(p.sent_at) : 0;
     if (p.fail && p.sent_at && Number.isFinite(lastSent) && now.getTime() - lastSent <= RECOVERY_MS) {

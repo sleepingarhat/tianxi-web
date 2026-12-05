@@ -44,14 +44,18 @@ export function TelegramLinkCard() {
         {!q.data.proConfigured
           ? <p className="mt-2 text-xs text-ink-3">Pro 頻道尚未接駁，接好之後會喺呢度提示你。</p>
           : tier.has('pro')
-            ? <>
-                <Button variant="outline" size="sm" className="mt-3" disabled={busy || !q.data.linked} onClick={() => void act(async () => {
-                  const { url } = await requestProChannelInvite();
-                  window.open(url, '_blank', 'noopener');
-                  toast('已為你開通 Pro 頻道加入連結');
-                })}>加入 Pro 頻道</Button>
-                <p className="mt-2 text-xs text-ink-3">連結 1 小時內有效，只限你已連結嘅 Telegram 帳戶。</p>
-              </>
+            ? q.data.proJoined
+              ? <p className="mt-3 text-sm font-bold text-brand">已加入 Pro 頻道{q.data.proRole === 'administrator' ? ' · 管理員' : q.data.proRole === 'creator' ? ' · 頻道擁有人' : ''}{!q.data.proVerified ? '（狀態待核實）' : ''}</p>
+              : <>
+                  <Button variant="outline" size="sm" className="mt-3" disabled={busy || !q.data.linked} onClick={() => void act(async () => {
+                    const result = await requestProChannelInvite();
+                    if (result.alreadyJoined) { await q.refetch(); toast('你已加入 Pro 頻道'); return; }
+                    if (!result.url) throw new Error('邀請未能建立');
+                    window.open(result.url, '_blank', 'noopener');
+                    toast('已為你開通 Pro 頻道加入連結');
+                  })}>加入 Pro 頻道</Button>
+                  <p className="mt-2 text-xs text-ink-3">連結 1 小時內有效，只限你已連結嘅 Telegram 帳戶。{q.data.linked && !q.data.proVerified ? '暫未能核實頻道狀態；如你已加入，請稍後刷新。' : ''}</p>
+                </>
             : <p className="mt-2 text-xs">Pro 頻道只限 Pro 會員 · <Link to="/membership" className="text-gold">查看會籍</Link></p>}
       </CardContent>
     </Card>

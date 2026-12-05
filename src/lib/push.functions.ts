@@ -14,5 +14,7 @@ export const deletePushSubscription=createServerFn({method:'POST'}).middleware([
 export const sendTestPush=createServerFn({method:'POST'}).middleware([requireTier('registered')]).handler(async({context})=>{
   const {supabaseAdmin:db}=await import('@/integrations/supabase/client.server');const {vapidConfig,deliverPush}=await import('./webpush.server');if(!vapidConfig())throw new Error('推送通知尚未設定');
   const reserved=await db.rpc('reserve_push_test',{uid:context.userId});if(reserved.error)throw new Error('每小時最多發送 5 次測試');const r=await context.supabase.from('push_subscriptions').select('*').eq('user_id',context.userId);if(r.error || !r.data.length)throw new Error('此帳戶未有推送裝置');
-  const results=await Promise.all(r.data.map(row=>deliverPush(row,{title:'測試通知',body:'推送已啟用 ✅',url:'/my-horses',tag:'test'})));return {sent:results.filter(Boolean).length,failed:results.filter(r=>!r).length};
+  const {applyPushDeliveryOutcome,deliverEventPush}=await import('./notification-delivery.server');const counts={push_sent:0,push_failed:0};const eventKey=`push-test:${context.userId}:${crypto.randomUUID()}`;
+  for(const row of r.data){const outcome=await deliverEventPush(context.userId,eventKey,row,{title:'測試通知',body:'推送已啟用 ✅',url:'/my-horses',tag:eventKey},3600,async()=>{});applyPushDeliveryOutcome(counts,outcome);}
+  return {sent:counts.push_sent,failed:counts.push_failed};
 });

@@ -5,7 +5,7 @@
 import { jobMembership } from './job-membership.server';
 import { tgRetry, memberBotConfigured } from './telegram.server';
 import { vapidConfig } from './webpush.server';
-import { deliverEventPush, renewNotificationLease } from './notification-delivery.server';
+import { applyPushDeliveryOutcome, deliverEventPush, renewNotificationLease } from './notification-delivery.server';
 import { watchFeedSenderSecret } from './shared-secret.server';
 import {
   NOTIFY_EVENT_TYPES,
@@ -169,21 +169,15 @@ export async function runNotifyEventsJob() {
           if (subs.error) throw new Error('push_unavailable');
           let complete = subs.data.length > 0;
           for (const sub of subs.data) {
-            if (
-              await deliverEventPush(
-                uid,
-                row.event_key,
-                sub,
-                { title: msg.title, body: msg.body, url: msg.url, tag: row.event_key },
-                21600,
-                renew,
-              )
-            ) {
-              counts.push_sent++;
-            } else {
-              counts.push_failed++;
-              complete = false;
-            }
+            const outcome = await deliverEventPush(
+              uid,
+              row.event_key,
+              sub,
+              { title: msg.title, body: msg.body, url: msg.url, tag: row.event_key },
+              21600,
+              renew,
+            );
+            if (!applyPushDeliveryOutcome(counts, outcome)) complete = false;
           }
           if (complete) {
             const saved = await db

@@ -2,6 +2,16 @@
 
 本文件為現行藍圖，取代 2026-10-07 三產品架構。足球、六合彩暫時封存，不刪歷史帳與源碼，不再作現行待辦。
 
+## 2026-12-05 18:55 HKT Pro 頻道即時身份及推送驗收（預覽）
+- Pro 頻道成員狀態以 Telegram getChatMember 即時身份為準，不再只依賴 chat_join_request 寫入的舊時間；creator／administrator／member 及 restricted is_member=true 均視為已加入。上游失敗保留舊狀態但標未核實；已加入不再建立邀請或扣每日名額。
+- 擁有人帳戶實測回 creator，帳戶頁顯示「已加入 Pro 頻道 · 頻道擁有人」且冇加入按鈕；推送卡喺預覽顯示「開啟推送」。獨立覆核後，回寫加網站用戶、Telegram 身份及原值條件；管理員／擁有人解除連結前須先取消管理權限或離開，身份核實失敗 fail-closed，25項相關測試通過，二次覆核確認兩項阻塞已修好；全站156檔1,014項測試及型別檢查通過。正式站舊版仍有舊顯示，iPhone真人訂閱及收件未完成，未發布。預測、凍結、戰績、會員、收費及密鑰不變。
+
+## 2026-12-05 18:45 HKT 通知與受保護搜尋（預覽；正式角色權限已套用）
+- 搜尋及 MCP 改行受保護 Cloudflare connector；Pro 搜尋與 MCP tools/call 實測成功、撤銷 Token 回401。公開 search／mcp 已關閉，匿名舊網址均404；受保護搜尋其後仍200。沒有輪換 secret。
+- 0051 已套用：has_role 只許本人或 service 查指定角色，匿名公開留言拆開獨立政策。正式匿名角色呼叫401、公開留言200；真實 migration PGlite 覆蓋管理統計、他人管理員清單、開閘／通行證管理及留言寫入／隱藏。沒有改正式開閘或會籍。
+- horse-watch／raceday-alerts 每次叫用均寫心跳；raceday 只在02:00–15:59 UTC監察停滯，時段外不當恢復。Push outcome 區分 accepted／already-accepted／retry／receipt-failed；重試不膨脹 push_sent，缺回條不標完成。VAPID 由平台安全生成材料經 SHA-256／P-256 在伺服器推導，測試推送逐裝置寫 receipt。
+- 獨立 Verifier 指出的 inactive 恢復、MCP ping／notification 及上游契約測試已補。預覽 Pro 搜尋實讀成功；Chromium 訂閱受環境限制，0 真機裝置下不能冒稱 iPhone 收件。新程式未發布；預測、A線、凍結、戰績、收費不變。Owner preview 保留 https://olive-river-6vdxpz.pages.grok.bot/。
+
 ## 2026-12-05 安全收尾現況（已發布，取代較早驗收狀態）
 16:09 HKT更新：用戶批准後已發布Pro完整特徵分數、本人金鑰核對、歷史Elo權限及搜尋框定位的已覆核版本；149檔973項重跑通過，正式站新日誌與五頁讀回200，前端倉同步5a80525。手機390px單次基線無溢出或pageerror，非壓力／iPhone真機驗收。受保護Cloudflare搜尋已實讀200，公开設定仍未關閉，改接線及關閉入口等待確認；正式角色SQL、後端配對及真人推送收件仍未完成。下一批通知心跳、重試計數與receipt失敗語義須隔離重現及独立覆核；不混入本次發布，不改A線／凍結／戰績／收費設定／密鑰。下列較早「未發布」「403」「特徵權限待決」由本段取代。Owner preview保留 https://olive-river-6vdxpz.pages.grok.bot/。
 14:23 HKT 更新：用戶決定完整特徵分數與排序只限Pro；候選在伺服器getFeatureRace驗權，特徵頁及選馬頁同步限制讀取及顯示，賽事名單維持registered可讀，帳戶及級別分隔快取。免費階段沿現行會籍判定，不改第1場公開凍結規則，待獨立覆核及發布。Cloudflare連接已恢復、帳戶讀取200，公開入口仍未關閉；以下较早403及權限待決觀察已被本段取代。

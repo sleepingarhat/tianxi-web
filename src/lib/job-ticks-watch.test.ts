@@ -47,7 +47,11 @@ describe('job-ticks-watch', () => {
   it('alerts once per 12h and sends a recovery notice after delivery', async () => {
     const staleTick = makeJobTick('racing-dividends', 'ok', {}, new Date('2026-10-26T11:00:00Z'));
     const freshTick = makeJobTick('racing-dividends', 'ok', {}, new Date('2026-10-26T12:10:00Z'));
-    const { state, sent, store } = fakeStore({ 'job_tick:racing-dividends': staleTick });
+    const { state, sent, store } = fakeStore({
+      'job_tick:racing-dividends': staleTick,
+      'job_tick:horse-watch': makeJobTick('horse-watch', 'ok', {}, new Date('2026-10-26T11:50:00Z')),
+      'job_tick:raceday-alerts': makeJobTick('raceday-alerts', 'ok', {}, new Date('2026-10-26T11:55:00Z')),
+    });
 
     const first = await runJobTickAlertsWith(store, new Date('2026-10-26T12:00:00Z'));
     expect(first.sent).toBe(true);
@@ -68,7 +72,11 @@ describe('job-ticks-watch', () => {
 
   it('keeps the old sent_at when delivery fails so the next run retries', async () => {
     const staleTick = makeJobTick('racing-dividends', 'ok', {}, new Date('2026-10-26T11:00:00Z'));
-    const state = new Map<string, unknown>([['job_tick:racing-dividends', staleTick]]);
+    const state = new Map<string, unknown>([
+      ['job_tick:racing-dividends', staleTick],
+      ['job_tick:horse-watch', makeJobTick('horse-watch', 'ok', {}, new Date('2026-10-26T11:50:00Z'))],
+      ['job_tick:raceday-alerts', makeJobTick('raceday-alerts', 'ok', {}, new Date('2026-10-26T11:55:00Z'))],
+    ]);
     const sent: string[] = [];
     const store: JobTickAlertStore = {
       read: async key => state.get(key) ?? null,
@@ -88,6 +96,29 @@ describe('job-ticks-watch', () => {
     expect(retry.sent).toBe(false);
     expect(sent).toHaveLength(2);
     expect(state.get('alert:job_tick:racing-dividends')).toBeUndefined();
+  });
+});
+
+describe('raceday heartbeat schedule', () => {
+  const watch = JOB_TICK_WATCHES.find((w) => w.job === 'raceday-alerts')!;
+  it('does not alert outside the scheduled hours', () => {
+    expect(jobTickCheck(null, watch, new Date('2026-12-05T20:00:00Z')).fail).toBeNull();
+  });
+  it('alerts for a missing heartbeat inside the scheduled hours', () => {
+    expect(jobTickCheck(null, watch, new Date('2026-12-05T10:00:00Z')).fail).toContain('賽日通知心跳');
+  });
+
+  it('does not invent recovery or clear an alert merely because monitoring hours ended', async () => {
+    const { state, sent, store } = fakeStore({
+      'job_tick:raceday-alerts': makeJobTick('raceday-alerts', 'ok', {}, new Date('2026-12-05T15:40:00Z')),
+      'job_tick:racing-dividends': makeJobTick('racing-dividends', 'ok', {}, new Date('2026-12-05T15:55:00Z')),
+      'job_tick:horse-watch': makeJobTick('horse-watch', 'ok', {}, new Date('2026-12-05T15:55:00Z')),
+      'alert:job_tick:raceday-alerts': { fail: '賽日通知心跳停滯', sent_at: '2026-12-05T15:55:00Z' },
+    });
+    const result = await runJobTickAlertsWith(store, new Date('2026-12-05T16:00:00Z'));
+    expect(result.sent).toBe(false);
+    expect(sent).toEqual([]);
+    expect(state.get('alert:job_tick:raceday-alerts')).toEqual({ fail: '賽日通知心跳停滯', sent_at: '2026-12-05T15:55:00Z' });
   });
 });
 

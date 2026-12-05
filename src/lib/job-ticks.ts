@@ -18,9 +18,11 @@ export type JobTickPayload = {
 export const LOCAL_VENUES = new Set(['ST', 'HV']);
 
 /** Watch registry: jobs whose heartbeat must stay fresh. Read side lives in job-ticks-watch.server.ts. */
-export type JobTickWatch = { job: string; label: string; maxAgeMs: number };
+export type JobTickWatch = { job: string; label: string; maxAgeMs: number; activeUtc?: { from: number; to: number } };
 export const JOB_TICK_WATCHES: JobTickWatch[] = [
   { job: 'racing-dividends', label: '官方派彩自動核對', maxAgeMs: 30 * 60_000 },
+  { job: 'horse-watch', label: '愛駒動態通知', maxAgeMs: 45 * 60_000 },
+  { job: 'raceday-alerts', label: '賽日通知', maxAgeMs: 15 * 60_000, activeUtc: { from: 2, to: 16 } },
 ];
 
 /** jeffincn LOCAL_VENUES filter — skip overseas simulcast meeting keys. */

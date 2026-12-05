@@ -15,6 +15,12 @@ describe('job-ticks', () => {
     expect(isLocalVenue('NY')).toBe(false);
   });
 
+  it('registers horse-watch and raceday notification heartbeats', async () => {
+    const { JOB_TICK_WATCHES } = await import('./job-ticks');
+    expect(JOB_TICK_WATCHES.find((w) => w.job === 'horse-watch')?.maxAgeMs).toBe(45 * 60_000);
+    expect(JOB_TICK_WATCHES.find((w) => w.job === 'raceday-alerts')).toMatchObject({ maxAgeMs: 15 * 60_000, activeUtc: { from: 2, to: 16 } });
+  });
+
   it('builds and parses tick payloads', () => {
     const t = makeJobTick('racing-dividends', 'ok', { rows: 12 }, new Date('2026-10-26T12:00:00Z'));
     expect(t).toEqual({

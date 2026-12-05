@@ -53,6 +53,13 @@
 
 Owner preview 持續保留：https://olive-river-6vdxpz.pages.grok.bot/
 
+## 18:45 HKT 通知、搜尋及角色正式收尾
+- 搜尋不再依賴公開上游：searchUpstream 經 authenticated connector 呼叫 autorag search，解析 result.data content；本地 Pro MCP 支援 initialize、ping、tools/list、tools/call 及無 id notification。隔離會員實際 Pro 搜尋成功；MCP tools/call 200、撤銷後401。Cloudflare 公開入口經指定 PUT 更新 enabled=false，舊 /search 與 /mcp 唔再匿名回傳內容，皆404；受保護查詢仍200。
+- 角色0051正式套用，沒有重寫 migration。先前 Verifier 要求真實0048留言 trigger、0017管理清單、0033開閘及0039通行證整合測試，新增 private-role-rpc-integration.test.ts 全過；正式 has_role ACL 已無 anon，匿名 RPC 401、公開留言200。隔離開閘只在 PGlite，正式 gate／會籍未改。
+- 通知 outcome 明確分 accepted／already-accepted／retry／receipt-failed；所有 horse-watch、raceday、notify-events、crypto 呼叫方已同步。已有回條不增加 push_sent，retry/receipt-failed 不標事件完成；provider 接受但回條失敗仍有重複窗口，不宣稱 exactly-once。webpush 將 provider 接受與裝置 metadata 更新失敗分開，避免不必要重送。
+- 工作心跳覆蓋 horse-watch／raceday-alerts，skip亦記ok；raceday只於02:00–15:59 UTC判停滯，inactive不會清告警或發假恢復。VAPID_PRIVATE_KEY由平台generate_secret產生，沒有顯示；secret material 經SHA-256及P-256推導公鑰，VAPID_SUBJECT=https://tianxi.racing。sendTestPush改用deliverEventPush逐裝置留回條。
+- Verifier `sub_tzyyfnzn`指出兩項P2均已修並加測試；最終覆核 `sub_69vy3xs2` 放行，9檔38項針對性測試通過；合成VAPID材料亦完成WebCrypto簽章及驗證。其後全站154檔996項測試全過，新快速掃描無發現，72個生產依賴無已知漏洞，預覽build OK；未發布。Chromium無痕回報不支持Push API；非無痕headless仍未能訂閱，不能冒稱真機送達。正式0裝置0receipt的舊狀態須由用戶iPhone訂閱後才可改寫；新程式未發布。
+
 ## 16:09 HKT發布讀回及下一步基線（取代較早未發布狀態）
 
 - 正式站已提供新發布記錄「Pro特徵分數與安全收尾發布」；首頁、官方資料、賽日、留言及日誌皆200，前端倉首次同步 `5a80525`。973項測試重跑通過，預覽build OK。
