@@ -34,7 +34,7 @@ export function RacingEvidenceBrowser({ mode }: { mode: "prediction" | "elo" }) 
   const visibleDays = projectMeetingDates(dates.data?.days ?? [], tier.tier, new Date(Date.now()+8*3600_000).toISOString().slice(0,10));
   const date = (tier.has("registered") ? selected : "") || visibleDays[0]?.date || "";
   const predictions = useQuery({ queryKey: ["prediction-reconciliation", userId, date], queryFn: () => readPredictions({ data: { date } }), enabled: !tier.loading && mode === "prediction" && Boolean(date), staleTime: 300_000 });
-  const elo = useQuery({ queryKey: ["elo-daily-log", date], queryFn: () => readElo({ data: { date } }), enabled: !tier.loading && mode === "elo" && Boolean(date), staleTime: 300_000 });
+  const elo = useQuery({ queryKey: ["elo-daily-log", userId, tier.tier, date], queryFn: () => readElo({ data: { date } }), enabled: !tier.loading && mode === "elo" && Boolean(date), staleTime: 300_000 });
   const q = mode === "prediction" ? predictions : elo;
   const races = [...new Set(predictions.data?.rows.map(r => r.raceNumber) ?? [])];
   const eloRaces = [...new Set(elo.data?.rows.map(r => r.raceNumber) ?? [])].sort((a, b) => (a ?? 99) - (b ?? 99));

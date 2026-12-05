@@ -16,7 +16,7 @@ export function newMcpToken(): string {
 /** 只接受 Authorization: Bearer txmcp_<64 hex>。 */
 export function parseBearer(header: string | null): string | null {
   const m = /^Bearer (txmcp_[0-9a-f]{64})$/.exec(header?.trim() ?? "");
-  return m ? m[1]! : null;
+  return m?.[1] ?? null;
 }
 
 export async function searchUpstream(query: string): Promise<SearchHit[]> {

@@ -8,6 +8,7 @@ import { CompositeOverview } from "@/components/tx/CompositeOverview";
 import { FeatureRankingTable } from "@/components/tx/FeatureRankingTable";
 import { FeaturePickerSheet } from "@/components/tx/FeaturePickerSheet";
 import { FeatureWeightPanel } from "@/components/tx/FeatureWeightPanel";
+import { TierGate } from "@/components/tx/gates/TierGate";
 import { Card, Disclaimer, ErrorNote, Loading, PageHead, Pill } from "@/components/tx/ui";
 import { computeComposite, computeWeightedComposite, rankByFeature } from "@/lib/feature-ranking";
 import { defaultWeights, type FeatureWeightSpec } from "@/lib/lab-backtest";
@@ -16,10 +17,12 @@ import { featureReadDeadline } from "@/lib/feature-read-deadline";
 import { FEATURES, type FeatureId } from "@/lib/race-data";
 import { fmtMeetingDate, txApi } from "@/lib/tx-api";
 import { useTier } from "@/lib/useTier";
+import { useAuthState } from "@/lib/useAuthState";
 
 /** 特徵排序表工作區（無回測／策略比較器）。 */
 export function FeaturesWorkspace() {
   const tier = useTier();
+  const { userId } = useAuthState();
   const isPro = tier.has("pro");
   const [date, setDate] = useState<string | undefined>(undefined);
   const [raceId, setRaceId] = useState<string | null>(null);
@@ -38,25 +41,30 @@ export function FeaturesWorkspace() {
   const raceFn = useServerFn(getFeatureRace);
 
   const list = useQuery({
-    queryKey: ["featureRaces", date ?? "latest"],
-    queryFn: () => featureReadDeadline(listFn({ data: { date } })),
+    queryKey: ["featureRaces", userId, tier.tier, date ?? "latest"],
+    queryFn: () => featureReadDeadline(listFn({ data: date ? { date } : {} })),
     retry: false,
+    enabled: !!userId && tier.has("registered"),
   });
 
   const races = list.data?.races ?? [];
   const currentId = raceId && races.some((r) => r.id === raceId) ? raceId : (races[0]?.id ?? null);
 
   const detail = useQuery({
-    queryKey: ["featureRace", currentId],
+    queryKey: ["featureRace", userId, tier.tier, currentId],
     queryFn: () => {
       if (!currentId) throw new Error("未有場次");
       return featureReadDeadline(raceFn({ data: { raceId: currentId } }));
     },
     retry: false,
-    enabled: !!currentId,
+    enabled: !!userId && !!currentId && isPro,
   });
 
-  const race = detail.data?.race;
+  const listedRace = races.find((r) => r.id === currentId);
+  const race = (isPro ? detail.data?.race : undefined) ?? (listedRace ? {
+    ...listedRace,
+    venueLabel: listedRace.venue === "ST" ? "沙田" : listedRace.venue === "HV" ? "跑馬地" : listedRace.venue,
+  } : undefined);
 
   const oddsQ = useQuery({
     queryKey: ["meeting", race?.date],
@@ -64,7 +72,7 @@ export function FeaturesWorkspace() {
       if (!race?.date) throw new Error("未有賽日");
       return txApi.meeting(race.date);
     },
-    enabled: !!race?.date,
+    enabled: isPro && !!race?.date,
     refetchInterval: 60_000,
   });
   const oddsMap = new Map<number, number>();
@@ -75,7 +83,7 @@ export function FeaturesWorkspace() {
     if (h.winOdds != null) oddsMap.set(Number(h.horseNumber), Number(h.winOdds));
   }
 
-  const horses = (detail.data?.horses ?? []).map((h) =>
+  const horses = (isPro ? detail.data?.horses ?? [] : []).map((h) =>
     (h.odds ?? 0) > 0 ? h : { ...h, odds: oddsMap.get(Number(h.no)) ?? h.odds },
   );
 
@@ -164,13 +172,14 @@ export function FeaturesWorkspace() {
                 <Pill>{race.className || "—"}</Pill>
                 <Pill>{race.going || "—"}</Pill>
                 <Pill>{race.course || "—"}</Pill>
-                <Pill>樣本 {detail.data?.sampleStarts ?? 0} 仗</Pill>
+                {isPro ? <Pill>樣本 {detail.data?.sampleStarts ?? 0} 仗</Pill> : null}
               </div>
             ) : null}
           </div>
         )}
       </Card>
 
+      <TierGate min="pro" feature="完整特徵分數與排序">
       <Card title="特徵選項" en="Features">
         <p className="mb-2 text-[11px] leading-relaxed text-ink-2">
           引擎特徵目錄全部列出。可即場排序唔等於引擎「未採用」；可排序者可任選組合。綜合分預設為所選特徵標準化分數平均值；Pro 可改權重，分數愈高愈好。
@@ -214,6 +223,7 @@ export function FeaturesWorkspace() {
           />
         </>
       ) : null}
+      </TierGate>
 
       <Disclaimer />
     </AppShell>

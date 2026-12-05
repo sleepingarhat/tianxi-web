@@ -9,6 +9,6 @@ export const FEATURE_TIERS = {
   "explain.prerace": "pro", "explain.postrace": "registered",
   "horse.research": "registered", "horse.training_health": "registered",
   "dashboard.full": "registered", "encyclopedia.full": "registered", "engine.deep": "registered",
-  "features.table": "registered", "reconcile.full": "registered", "elolog": "registered",
+  "features.table": "registered", "features.scores": "pro", "reconcile.full": "registered", "elolog": "registered",
   "strategy": "pro", "watchlist": "registered", "alerts.raceday": "registered", "telegram.pro_channel": "pro",
 } as const satisfies Record<string, Tier>;

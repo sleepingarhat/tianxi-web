@@ -10,7 +10,7 @@ vi.mock('@/lib/site-reader.server',()=>({WORKER_BASE:'https://worker.test',worke
 vi.mock('./public-racing-evidence.server',()=>({publicRacingQuery:m.query}));
 import { Route as frozen } from '@/routes/api/public/frozen-racing';
 import { Route as ledger } from '@/routes/api/public/freeze-ledger';
-import { getPredictionReconciliation } from './racing-reconciliation.functions';
+import { getEloDailyLog, getPredictionReconciliation } from './racing-reconciliation.functions';
 beforeEach(()=>{vi.resetAllMocks();m.tier.mockResolvedValue('guest');m.read.mockResolvedValue({races:[{raceNumber:1,picks:[8]},{raceNumber:2,picks:[13],actualTop4:[8,13,7,6]}]});m.fetch.mockResolvedValue(Response.json({meetings:[{races:[{raceNumber:2,predictedTop4:[8,13,6,2],actualTop4:[8,13,7,6]}]}]}));});
 describe('直接公開接口與逐匹函數邊界',()=>{
   it('直接frozen-racing HTTP匿名只留第1場',async()=>{
@@ -32,5 +32,21 @@ describe('直接公開接口與逐匹函數邊界',()=>{
     m.query.mockResolvedValueOnce([{venue:'ST'}]).mockResolvedValueOnce([{count:1}]).mockResolvedValueOnce([{raceNumber:2,horseNumber:8,rank:1,score:99,finish:1,generatedAt:'2026-10-25T01:00:00Z'}]);
     const out=await (getPredictionReconciliation as any)({data:{date:'2026-10-25'}});
     expect(out.rows[0]).toMatchObject({rank:null,score:null,finish:1,redacted:true});
+  });
+  it('訪客不能直接讀較早賽日 Elo，拒絕前不讀任何快照',async()=>{
+    m.query.mockResolvedValueOnce([{date:'2026-12-02'}]);
+    await expect((getEloDailyLog as any)({data:{date:'2026-11-29'}})).rejects.toThrow('較早賽日的 Elo 紀錄需要登入會員');
+    expect(m.query).toHaveBeenCalledTimes(1);
+  });
+  it('訪客可繼續讀最新已完賽日 Elo',async()=>{
+    m.query.mockResolvedValueOnce([{date:'2026-12-02'}]).mockResolvedValueOnce([]).mockResolvedValueOnce([]);
+    expect(await (getEloDailyLog as any)({data:{date:'2026-12-02'}})).toEqual({date:'2026-12-02',rows:[],computedAt:null});
+    expect(m.query).toHaveBeenCalledTimes(3);
+  });
+  it('會員可讀較早賽日 Elo',async()=>{
+    m.tier.mockResolvedValue('registered');
+    m.query.mockResolvedValueOnce([]).mockResolvedValueOnce([]);
+    expect(await (getEloDailyLog as any)({data:{date:'2026-11-29'}})).toEqual({date:'2026-11-29',rows:[],computedAt:null});
+    expect(m.query).toHaveBeenCalledTimes(2);
   });
 });

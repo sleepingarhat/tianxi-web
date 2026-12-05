@@ -132,18 +132,39 @@ describe("api-v1.functions handlers", () => {
   });
 
   it("revokeApiKey POST revoke path", async () => {
-    mocks.fetch.mockResolvedValue(
+    mocks.fetch.mockResolvedValueOnce(new Response(JSON.stringify({ keys: [{ id: "k1" }] }), { status: 200 }));
+    mocks.fetch.mockResolvedValueOnce(
       new Response(
         JSON.stringify({ id: "k1", revokedAt: "2026-10-26T12:00:00Z", alreadyRevoked: false }),
         { status: 200 },
       ),
     );
-    const out = await (revokeApiKey as any)({ data: { id: "k1" } });
+    const out = await (revokeApiKey as any)({ data: { id: "k1" }, context: { userId: "user-1" } });
     expect(out.id).toBe("k1");
     expect(out.revokedAt).toBeTruthy();
-    const [url, init] = mocks.fetch.mock.calls[0] as [string, RequestInit];
+    const [lookupUrl] = mocks.fetch.mock.calls[0] as [string, RequestInit];
+    expect(lookupUrl).toBe("https://worker.test/api/v1/admin/keys?userId=user-1");
+    const [url, init] = mocks.fetch.mock.calls[1] as [string, RequestInit];
     expect(url).toBe("https://worker.test/api/v1/admin/keys/k1/revoke");
     expect(init?.method).toBe("POST");
+    expect(JSON.parse(String(init.body))).toEqual({ userId: "user-1" });
+  });
+
+  it("另一會員金鑰不可撤銷，亦不可由輸入偽冒擁有人", async () => {
+    mocks.fetch.mockResolvedValueOnce(new Response(JSON.stringify({ keys: [{ id: "own-key" }] })));
+    await expect((revokeApiKey as any)({ data: { id: "victim-key", userId: "victim" }, context: { userId: "attacker" } })).rejects.toThrow("找不到可撤銷的本人金鑰");
+    expect(mocks.fetch).toHaveBeenCalledTimes(1);
+    expect(mocks.fetch.mock.calls[0]?.[0]).toBe("https://worker.test/api/v1/admin/keys?userId=attacker");
+  });
+
+  it.each([
+    [503, { error: "busy" }],
+    [200, {}],
+    [200, { keys: null }],
+  ])("擁有人資料不可核實時停止撤銷 (%s)", async (status, body) => {
+    mocks.fetch.mockResolvedValueOnce(new Response(JSON.stringify(body), { status }));
+    await expect((revokeApiKey as any)({ data: { id: "k1" }, context: { userId: "user-1" } })).rejects.toThrow("暫時未能核實金鑰擁有人");
+    expect(mocks.fetch).toHaveBeenCalledTimes(1);
   });
 
   it("create 失敗 → throw", async () => {

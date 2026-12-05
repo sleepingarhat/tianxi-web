@@ -8,6 +8,10 @@ export const Route = createFileRoute("/_authenticated/account/api")({
     meta: [
       { title: "API 金鑰（即將上線）· 天喜賽馬" },
       { name: "description", content: "會員 API 金鑰功能即將上線。" },
+      { property: "og:title", content: "開發者 API 金鑰 · 天喜賽馬" },
+      { property: "og:description", content: "天喜會員 API 金鑰功能籌備中，尚未開放申請。" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },
     ],
   }),

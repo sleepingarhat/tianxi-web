@@ -19,3 +19,7 @@
 - After one successful SHA and card verification for a date, race-day polls reuse that in-memory snapshot and re-read only results, official changes and settlement inputs. Manual 重新核對 and `/api/public/frozen-racing` still verify every time. Gateway 429/503/971 retries use capped jitter and the page shows 「資料服務繁忙，請稍後再試」, never the response body. Why: a race-night poll must not re-hash or leak Cloudflare JSON, and a failed check must not invent top4 or SHA.
 
 - Public member identity reads public.member_public_profiles (user_id, display_name, avatar_id 1–12 from bundled MEMBER_AVATARS); dialogue reads names/avatars at read time. Why: renames apply to old posts, no user uploads, and public visitors must not reach the profiles table itself.
+- API key revocation checks the caller's server-read owner list and forwards verified userId; unreadable ownership denies writes. Why: Pro cannot revoke another member's key.
+- Role-check hardening must split anonymous dialogue reads before revoking has_role; only self/service queries remain. Why: prevent role enumeration without breaking public comments.
+- Elo daily-log reads authorize historical dates server-side, preserving guest latest-settled access and identity-scoped browser caches. Why: date selectors alone cannot enforce membership.
+- Feature detail reads require Pro server-side; directory reads remain registered. Both clients isolate caches by user/tier and suppress denied data. Why: hidden weights cannot protect reconstructable scores.

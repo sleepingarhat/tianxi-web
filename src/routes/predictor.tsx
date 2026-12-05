@@ -3,6 +3,7 @@ import { isLgbScoreSource } from "@/lib/score-source";
 import { FeaturePageGate } from "@/components/tx/gates/FeaturePageGate";
 import { TierGate } from "@/components/tx/gates/TierGate";
 import { useTier } from "@/lib/useTier";
+import { useAuthState } from "@/lib/useAuthState";
 import { predictorAllowed } from "@/lib/tier-projection";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -50,6 +51,8 @@ export const Route = createFileRoute("/predictor")({
 
 function PredictorPage() {
   const tier = useTier();
+  const { userId } = useAuthState();
+  const canReadFeatureScores = tier.has("pro") && !!userId;
   const [raceNo, setRaceNo] = useState(1);
   const [now, setNow] = useState(() => new Date());
 
@@ -148,21 +151,21 @@ function PredictorPage() {
   const listFn = useServerFn(listFeatureRaces);
   const raceFn = useServerFn(getFeatureRace);
   const featList = useQuery({
-    queryKey: ["whyFeatureRaces", tp.date ?? "latest"],
+    queryKey: ["whyFeatureRaces", userId, tier.tier, tp.date ?? "latest"],
     queryFn: () => listFn({ data: tp.date ? { date: tp.date } : {} }),
-    enabled: !!tp.date && predictorAllowed(tier.tier, Number(race?.raceNumber)),
+    enabled: canReadFeatureScores && !!tp.date && predictorAllowed(tier.tier, Number(race?.raceNumber)),
   });
   const featRaceId =
     (featList.data?.races ?? []).find((r: any) => Number(r.raceNumber) === Number(race?.raceNumber))?.id ?? null;
   const featRace = useQuery({
-    queryKey: ["whyFeatureRace", featRaceId],
+    queryKey: ["whyFeatureRace", userId, tier.tier, featRaceId],
     queryFn: () => {
       if (!featRaceId) throw new Error("未有場次資料");
       return raceFn({ data: { raceId: featRaceId } });
     },
-    enabled: !!featRaceId && predictorAllowed(tier.tier, Number(race?.raceNumber)),
+    enabled: canReadFeatureScores && !!featRaceId && predictorAllowed(tier.tier, Number(race?.raceNumber)),
   });
-  const featHorses = featRace.data?.horses ?? [];
+  const featHorses = canReadFeatureScores ? featRace.data?.horses ?? [] : [];
   const evidenceIds: FeatureId[] = ["distance", "draw", "jt", "time", "finish", "form"];
   const evidence = evidenceIds.map((id) => {
     const ranked = (featHorses as Horse[])

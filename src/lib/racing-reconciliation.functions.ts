@@ -38,6 +38,15 @@ export const getPredictionReconciliation = createServerFn({ method: "GET" }).inp
 
 export const getEloDailyLog = createServerFn({ method: "GET" }).inputValidator((input: { date: string }) => ({ date: validRacingDate(input.date) })).handler(async ({ data }) => {
   const { publicRacingQuery: query } = await import("./public-racing-evidence.server");
+  const [{ viewerTier }, { setResponseHeader }] = await Promise.all([
+    import('./picks-entitlement.server'), import('@tanstack/react-start/server'),
+  ]);
+  setResponseHeader('Cache-Control', 'private, no-store');
+  if (await viewerTier() === 'guest') {
+    const today = new Date(Date.now() + 8 * 3600_000).toISOString().slice(0, 10);
+    const latest = await query<{ date: string }>("SELECT DISTINCT m.date FROM race_meetings m JOIN races r ON r.meeting_id=m.id JOIN race_results rr ON rr.race_id=r.id WHERE m.venue IN ('ST','HV') AND rr.finishing_position BETWEEN 1 AND 98 AND m.date<=? ORDER BY m.date DESC LIMIT 1", [today]);
+    if (!latest[0] || latest[0].date !== data.date) throw new Error('較早賽日的 Elo 紀錄需要登入會員');
+  }
   const union = `SELECT s.id,'horse' entityType,s.horse_id entityId,h.name_ch name,s.as_of_date date,s.rating,s.is_season_end season,s.computed_at computedAt FROM horse_elo_snapshots s LEFT JOIN horses h ON h.id=s.horse_id WHERE s.id LIKE 'v12:%' AND s.axis_key='overall'
     UNION ALL SELECT s.id,'jockey',s.jockey_id,j.name_ch,s.as_of_date,s.rating,s.is_season_end,s.computed_at FROM jockey_elo_snapshots s LEFT JOIN jockeys j ON j.id=s.jockey_id WHERE s.id LIKE 'v12:%'
     UNION ALL SELECT s.id,'trainer',s.trainer_id,t.name_ch,s.as_of_date,s.rating,s.is_season_end,s.computed_at FROM trainer_elo_snapshots s LEFT JOIN trainers t ON t.id=s.trainer_id WHERE s.id LIKE 'v12:%'`;

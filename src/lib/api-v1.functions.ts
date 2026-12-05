@@ -82,15 +82,24 @@ export const listApiKeys = createServerFn({ method: "GET" })
     };
   });
 
-/** Pro：撤銷 key。 */
+/** Pro：只可撤銷伺服器按登入身份讀回的本人 key。 */
 export const revokeApiKey = createServerFn({ method: "POST" })
   .middleware([requireTier("pro")])
   .inputValidator((data: unknown) => idInput.parse(data))
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const { workerFetch, WORKER_BASE } = await import("./site-reader.server");
+    const qs = new URLSearchParams({ userId: context.userId });
+    const owned = await workerFetch(`${WORKER_BASE}/api/v1/admin/keys?${qs}`, { method: "GET" });
+    if (!owned.ok) throw new Error("暫時未能核實金鑰擁有人");
+    const listing: unknown = await owned.json().catch(() => null);
+    const keys = listing && typeof listing === "object" && "keys" in listing ? listing.keys : null;
+    if (!Array.isArray(keys)) throw new Error("暫時未能核實金鑰擁有人");
+    if (!keys.some((key: unknown) => key !== null && typeof key === "object" && "id" in key && key.id === data.id)) {
+      throw new Error("找不到可撤銷的本人金鑰");
+    }
     const r = await workerFetch(
       `${WORKER_BASE}/api/v1/admin/keys/${encodeURIComponent(data.id)}/revoke`,
-      { method: "POST" },
+      { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ userId: context.userId }) },
     );
     const body = (await r.json().catch(() => ({}))) as Record<string, unknown>;
     if (!r.ok) {

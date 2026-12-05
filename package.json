@@ -73,7 +73,7 @@
     "date-fns": "^4.1.0",
     "echarts": "^6.1.0",
     "embla-carousel-react": "^8.6.0",
-    "fast-xml-parser": "^5.11.1",
+    "fast-xml-parser": "5.12.1",
     "input-otp": "^1.4.2",
     "lucide-react": "^0.575.0",
     "node-html-parser": "^9.0.4",
@@ -95,6 +95,7 @@
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^1.64.0",
+    "@electric-sql/pglite": "^0.6.1",
     "@eslint/js": "^9.32.0",
     "@lovable.dev/vite-tanstack-config": "2.28.0",
     "@types/node": "^22.16.5",
