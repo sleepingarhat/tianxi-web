@@ -500,6 +500,8 @@ export type Database = {
       notification_prefs: {
         Row: {
           daily_pnl_enabled: boolean
+          dialogue_enabled: boolean
+          email_enabled: boolean
           last_limit_notice_at: string | null
           lock_complete_enabled: boolean
           push_enabled: boolean
@@ -515,6 +517,8 @@ export type Database = {
         ComputedFields: never
         Insert: {
           daily_pnl_enabled?: boolean
+          dialogue_enabled?: boolean
+          email_enabled?: boolean
           last_limit_notice_at?: string | null
           lock_complete_enabled?: boolean
           push_enabled?: boolean
@@ -529,6 +533,8 @@ export type Database = {
         }
         Update: {
           daily_pnl_enabled?: boolean
+          dialogue_enabled?: boolean
+          email_enabled?: boolean
           last_limit_notice_at?: string | null
           lock_complete_enabled?: boolean
           push_enabled?: boolean
@@ -1521,6 +1527,7 @@ export type Database = {
       watch_notifications: {
         Row: {
           created_at: string
+          email_sent_at: string | null
           event_date: string | null
           event_key: string
           event_type: string
@@ -1536,6 +1543,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           created_at?: string
+          email_sent_at?: string | null
           event_date?: string | null
           event_key: string
           event_type: string
@@ -1550,6 +1558,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          email_sent_at?: string | null
           event_date?: string | null
           event_key?: string
           event_type?: string

@@ -49,12 +49,20 @@ export const createDialoguePost = createServerFn({ method: "POST" })
     const parsed = parseDialoguePost(data);
     const { insertDialoguePost } = await import("./developer-dialogue.server");
     try {
-      return await insertDialoguePost(
+      const post = await insertDialoguePost(
         context.supabase as unknown as DialogueDb,
         context.userId,
         parsed.body,
         parsed.parentId,
       );
+      // 留言已成功；通知失敗只留待排程重試，唔影響留言結果。
+      try {
+        const { deliverDialogueNotifications } = await import("./dialogue-notify.server");
+        await deliverDialogueNotifications(`dialogue:${post.id}`);
+      } catch {
+        /* retried by the notify-events schedule */
+      }
+      return post;
     } catch (error) {
       throw new Error(dialogueErrorMessage(error));
     }

@@ -16,6 +16,8 @@ type PrefPatch = {
   lock_complete_enabled?: boolean;
   top4_lock_enabled?: boolean;
   daily_pnl_enabled?: boolean;
+  dialogue_enabled?: boolean;
+  email_enabled?: boolean;
 };
 
 export function NotificationPreferences({openRaceday=false}:{openRaceday?:boolean}){
@@ -85,6 +87,21 @@ export function NotificationPreferences({openRaceday=false}:{openRaceday?:boolea
         ))}
       </div>
       {proTip ? <p className="mt-2 text-xs text-ink-3">註冊會員可睇到開關；升級 Pro 後先可以開啟。→ <Link to="/membership" className="text-gold">會籍</Link></p> : null}
+    </div>
+
+    <div className="mt-3 border-t border-hairline pt-3">
+      <p className="mb-2 text-xs text-ink-3">與開發者對話（所有會員）</p>
+      <div className="flex flex-wrap gap-4 text-xs">
+        <label className="flex items-center gap-2">
+          <input type="checkbox" disabled={!q.data} checked={q.data?.dialogue_enabled ?? true} onChange={e=>void change({dialogue_enabled:e.target.checked})}/>
+          有人回覆我時通知
+        </label>
+        <label className="flex items-center gap-2">
+          <input type="checkbox" disabled={!q.data} checked={q.data?.email_enabled ?? true} onChange={e=>void change({email_enabled:e.target.checked})}/>
+          電郵
+        </label>
+      </div>
+      <p className="mt-2 text-xs text-ink-3">會按你已開啟嘅 Telegram、推送通知同電郵送出，網站鈴鐺亦會顯示。</p>
     </div>
 
     {choose && q.data?.racedayLive?<div className="mt-3 border-t border-hairline pt-3 text-xs"><p>揀選收賽日提示及通知方式；未確認前唔會自動登記。</p><div className="mt-2 flex flex-wrap gap-4"><Link to="/account" className="text-gold" onClick={()=>document.getElementById('telegram-settings')?.scrollIntoView({block:'center'})}>連結 Telegram →</Link><Link to="/account" className="text-gold" onClick={()=>document.getElementById('push-settings')?.scrollIntoView({block:'center'})}>設定推送通知 →</Link></div></div>:null}

@@ -8,7 +8,14 @@ export const Route = createFileRoute('/api/public/jobs/notify-events')({
         if (denied) return denied;
         try {
           const { runNotifyEventsJob } = await import('@/lib/notify-events-job.server');
-          return Response.json(await runNotifyEventsJob());
+          let dialogue: unknown = null;
+          try {
+            const { deliverDialogueNotifications } = await import('@/lib/dialogue-notify.server');
+            dialogue = await deliverDialogueNotifications();
+          } catch {
+            dialogue = { error: 'dialogue-notify-failed' };
+          }
+          return Response.json({ ...(await runNotifyEventsJob()), dialogue });
         } catch {
           return Response.json({ ok: false, error: 'notify-events-failed' }, { status: 502 });
         }

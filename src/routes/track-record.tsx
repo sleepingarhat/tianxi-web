@@ -1,14 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { lazy, Suspense, useState } from "react";
 import { AppShell } from "@/components/tx/AppShell";
 import { Card, Disclaimer, Empty, ErrorNote, Loading, PageHead, Seg } from "@/components/tx/ui";
 import { KpiTile } from "@/components/tx/viz";
 import { Button } from "@/components/ui/button";
-import { getTrackRecordSummary } from "@/lib/track-record-summary.functions";
+import { getTrackRecordOverview, getTrackRecordRollup } from "@/lib/track-record-summary.functions";
 import { num } from "@/lib/tx-api";
 const Details = lazy(() => import('@/components/tx/TrackRecordDetails').then(m => ({ default: m.TrackRecordDetails })));
-const summaryOptions = queryOptions({ queryKey: ['track-record-summary'], queryFn: () => getTrackRecordSummary(), staleTime: 300_000, refetchInterval: 300_000, gcTime: 60 * 60_000, retry: false });
+const summaryOptions = queryOptions({ queryKey: ['track-record-overview'], queryFn: () => getTrackRecordOverview(), staleTime: 300_000, refetchInterval: 300_000, gcTime: 60 * 60_000, retry: false });
 
 export const Route = createFileRoute("/track-record")({
   head: () => ({
@@ -48,7 +48,15 @@ function TrackRecordPage() {
     <Card title="戰績詳細" en="Audit details" action={<Button variant="outline" onClick={() => setDetails(v => !v)}>{details ? '收起詳細' : '載入詳細'}</Button>}>
       <Seg value={days} onChange={setDays} options={[{ value: 30, label: '近30日' }, { value: 60, label: '近60日' }, { value: 90, label: '近90日' }, { value: 180, label: '近半年' }]} />
     </Card>
-    {details ? <Suspense fallback={<Loading label="載入戰績詳細…" />}><Details rollup={data.rollups[String(days)]} /></Suspense> : null}
+    {details ? <DetailsLoader days={days} /> : null}
     <Disclaimer extra="四揀命中分母固定4；市場盤口只作對照。原凍結及官方派彩分開核對。" />
   </AppShell>;
+}
+
+function DetailsLoader({ days }: { days: 30 | 60 | 90 | 180 }) {
+  const q = useQuery({ queryKey: ['track-record-rollup', days], queryFn: () => getTrackRecordRollup({ data: { days } }), staleTime: 300_000, gcTime: 60 * 60_000 });
+  if (q.isLoading) return <Loading label="載入戰績詳細…" />;
+  if (q.error) return <ErrorNote error={q.error} />;
+  if (!q.data) return <Empty label="未有戰績詳細" />;
+  return <Suspense fallback={<Loading label="載入戰績詳細…" />}><Details rollup={q.data} /></Suspense>;
 }
