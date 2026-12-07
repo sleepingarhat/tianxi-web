@@ -134,7 +134,7 @@ describe("全日預測伺服器投影（PRO_ENFORCEMENT）", () => {
     const [r1, done, other] = day.races! as RaceRow[];
     expect(["guest", "registered", "pro"].map((t) => [r1, done, other].map((r) => raceAccess(t as "guest", r!)))).toEqual([
       ["full", "locked", "locked"],
-      ["full", "full", "top1"],
+      ["full", "top1", "top1"],
       ["full", "full", "full"],
     ]);
   });
@@ -158,8 +158,8 @@ describe("全日預測伺服器投影（PRO_ENFORCEMENT）", () => {
     it("全日層面：engine.deep", () => expect(dayLevel(out)).toEqual(sorted(DAY_CARD, DAY_DEEP, ["engine", "meta"], ENGINE_DEEP.map((k) => `engine.${k}`), ENGINE_DEEP.map((k) => `meta.${k}`))));
     it("第一場（未完賽）：card + engine.deep；冇 explain.prerace（pro）、冇 poolodds.value（pro）", () =>
       expect(raceKeys(out, 0)).toEqual(sorted(RACE_CARD, RACE_DEEP, picksPaths([...PICK_CARD, ...PICK_DEEP]))));
-    it("已完賽場次：card + engine.deep + explain.postrace；冇 poolodds.value", () =>
-      expect(raceKeys(out, 1)).toEqual(sorted(RACE_CARD, RACE_DEEP, FINISHED, picksPaths([...PICK_CARD, ...PICK_DEEP, ...PICK_EXPLAIN]))));
+    it("已完賽場次：一般會員仍只得首選身份，完整原注及解釋只限 Pro", () =>
+      expect(raceKeys(out, 1)).toEqual(sorted(RACE_META, FINISHED, picksPaths(PICK_TOP1))));
     it("其他場次：排位資料 + 首選一匹身份", () => {
       expect(raceKeys(out, 2)).toEqual(sorted(RACE_META, picksPaths(PICK_TOP1)));
       expect(out.races![2]!.picks).toEqual([{ rank: 1, horseNumber: 1, horseId: "horse_H1", nameCh: "馬1", nameEn: "Horse 1" }]);
@@ -227,7 +227,7 @@ describe("全日預測伺服器投影（PRO_ENFORCEMENT）", () => {
     expect(guest.races?.[1]).not.toHaveProperty("verifiedHitCount");
     expect(guest.races?.[2]).not.toHaveProperty("verifiedHitCount");
     const registered = projectDayPicksForViewer(src, "registered");
-    expect(registered.races?.map((r) => r.verifiedHitCount ?? null)).toEqual([2, 0, null]);
+    expect(registered.races?.map((r) => r.verifiedHitCount ?? null)).toEqual([2, null, null]);
     const pro = projectDayPicksForViewer(src, "pro");
     expect(pro.races?.map((r) => r.verifiedHitCount ?? null)).toEqual([2, 0, null]);
     const json = JSON.stringify(pro);
@@ -243,8 +243,8 @@ describe("全日預測伺服器投影（PRO_ENFORCEMENT）", () => {
 });
 
 describe("單匹鎖定解釋（getLockedEvidence）", () => {
-  it("賽後 explain.postrace=registered；賽前 explain.prerace=pro", () => {
-    expect([lockedEvidenceAllowed("guest", true), lockedEvidenceAllowed("registered", true), lockedEvidenceAllowed("pro", true)]).toEqual([false, true, true]);
+  it("賽前及賽後完整解釋都只限 Pro", () => {
+    expect([lockedEvidenceAllowed("guest", true), lockedEvidenceAllowed("registered", true), lockedEvidenceAllowed("pro", true)]).toEqual([false, false, true]);
     expect([lockedEvidenceAllowed("guest", false), lockedEvidenceAllowed("registered", false), lockedEvidenceAllowed("pro", false)]).toEqual([false, false, true]);
   });
   it("只抄允許清單葉欄位，未知欄位／物件唔抄", () => {

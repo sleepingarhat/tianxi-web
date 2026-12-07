@@ -36,5 +36,9 @@ export const saveCryptoSettings=createServerFn({method:'POST'}).middleware([requ
  const r=await context.supabase.from('app_settings').upsert(Object.entries(data).map(([key,value])=>({key,value,updated_by:context.userId})));if(r.error)throw new Error('設定未能儲存');return {ok:true};
 });
 export const adminCryptoAction=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((d:unknown)=>z.object({id:z.string().uuid(),action:z.enum(['grant','revoke']),note:z.string().trim().min(3).max(500)}).parse(d)).handler(async({data,context})=>{
- const role=await context.supabase.rpc('has_role',{_user_id:context.userId,_role:'admin'});if(role.error || role.data!==true)throw new Error('此操作只限管理員');const r=await context.supabase.rpc('admin_crypto_action',{pid:data.id,action:data.action,note:data.note});if(r.error)throw new Error('通行證操作未能完成；請核對狀態及原因');return {ok:true};
+ const role=await context.supabase.rpc('has_role',{_user_id:context.userId,_role:'admin'});if(role.error || role.data!==true)throw new Error('此操作只限管理員');
+ const owner=await context.supabase.from('crypto_passes').select('user_id').eq('id',data.id).single();if(owner.error || !owner.data)throw new Error('通行證持有人未能核實');
+ const r=await context.supabase.rpc('admin_crypto_action',{pid:data.id,action:data.action,note:data.note});if(r.error)throw new Error('通行證操作未能完成；請核對狀態及原因');
+ if(data.action==='revoke'){try{const {reconcileProChannelAccess}=await import('./pro-channel-access.server');await reconcileProChannelAccess(owner.data.user_id);}catch{throw new Error('通行證已撤銷，但頻道移除未完成；會由巡查重試，請核對頻道狀態');}}
+ return {ok:true};
 });

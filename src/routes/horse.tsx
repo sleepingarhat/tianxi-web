@@ -32,6 +32,9 @@ import {
 } from "@/lib/tx-api";
 
 import type { HorseResearchPayload } from "@/lib/racing-shapes";
+import { useServerFn } from "@tanstack/react-start";
+import { getHorseResearch } from "@/lib/horse-research.functions";
+import { useAuthState } from "@/lib/useAuthState";
 
 type Search = { id?: string | undefined; raceId?: string | undefined };
 
@@ -187,15 +190,12 @@ function HorsePage() {
   const horseId = canonicalHorseId(id);
   const rid = canonicalRaceId(raceId);
 
+  const readResearch = useServerFn(getHorseResearch);
+  const { userId, signedIn } = useAuthState();
   const research = useQuery<HorseResearchPayload>({
-    queryKey: ["horseResearchV2", horseId, rid],
-    queryFn: async () => {
-      const opts: Record<string, unknown> = { limit: 30, contract: "research-v2" };
-      if (rid) opts["raceId"] = rid;
-      const r: HorseResearchPayload & { data?: HorseResearchPayload | null } = await txApi.horseResearch(horseId, opts);
-      return r && r.data && typeof r.data === "object" ? r.data : r;
-    },
-    enabled: !!horseId,
+    queryKey: ["horseResearchV2", userId, horseId, rid],
+    queryFn: () => readResearch({ data: { horseId, raceId: rid || null } }),
+    enabled: !!horseId && signedIn !== null,
   });
   const styles = useQuery({
     queryKey: ["horseStyle", horseId, rid],

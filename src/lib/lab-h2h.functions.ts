@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { validateEntityId, type LabEntityType } from "./lab-entity-id";
 import { requireTier } from "./tier.server";
+import { H2H_DISTANCE_OPTIONS,H2H_GOING_OPTIONS } from './lab-h2h-ui';
 
 const typeSchema = z.enum(["horse", "jockey", "trainer"]);
 
@@ -11,8 +12,8 @@ const h2hInput = z
     type: typeSchema,
     a: z.string().trim().min(1).max(64),
     b: z.string().trim().min(1).max(64),
-    distance: z.number().positive().optional(),
-    going: z.string().max(40).optional(),
+    distance: z.number().int().positive().refine(d=>H2H_DISTANCE_OPTIONS.some(o=>o.id===String(d)),'途程無效').optional(),
+    going: z.string().max(40).refine(g=>H2H_GOING_OPTIONS.some(o=>o.id===g),'地況無效').optional(),
     venue: z.enum(["ST", "HV"]).optional(),
   })
   .superRefine((val, ctx) => {
@@ -120,10 +121,16 @@ export const getLabH2h = createServerFn({ method: "GET" })
   .inputValidator((data: unknown) => h2hInput.parse(data))
   .handler(async ({ data }): Promise<LabH2hPayload> => {
     const { workerFetch, WORKER_BASE } = await import("./site-reader.server");
+    const [{boundedRead},{publicRacingQuery},{setResponseHeader}]=await Promise.all([import('./bounded-read.server'),import('./public-racing-evidence.server'),import('@tanstack/react-start/server')]);
+    setResponseHeader('Cache-Control','private, no-store');
+    const table={horse:'horses',jockey:'jockeys',trainer:'trainers'}[data.type];
+    const ids=await boundedRead(`h2h-identity:${data.type}:${[data.a,data.b].sort().join(',')}`,60_000,()=>publicRacingQuery<{id:string}>(`SELECT id FROM ${table} WHERE id IN (?,?)`,[data.a,data.b]));
+    if(![data.a,data.b].every(id=>ids.some(row=>row.id===id)))throw new Error('搵唔到其中一個對象');
     const qs = new URLSearchParams({ type: data.type, a: data.a, b: data.b });
     if (data.distance != null) qs.set("distance", String(data.distance));
     if (data.going) qs.set("going", data.going);
     if (data.venue) qs.set("venue", data.venue);
+    return boundedRead(`h2h:${qs}`,60_000,async()=>{
     const r = await workerFetch(`${WORKER_BASE}/api/lab/h2h?${qs}`, {
       cache: "no-store",
       signal: AbortSignal.timeout(20_000),
@@ -143,6 +150,7 @@ export const getLabH2h = createServerFn({ method: "GET" })
       throw new Error(`頭對頭資料暫時未能讀取（${r.status}）`);
     }
     return (await r.json()) as LabH2hPayload;
+    });
   });
 
 /** Pro 功能頁搜尋（馬／騎師／練馬師）。 */

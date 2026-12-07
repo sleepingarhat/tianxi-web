@@ -1,7 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { truncateRecent } from "./history-window";
-import { TX_BASE } from "./tx-api";
-import { evidenceIdentity, frozenEvidenceAllows, type FrozenEvidenceBody } from './locked-evidence-access';
+import { evidenceIdentity } from './locked-evidence-access';
 
 type LockedEvidence = { horseElo: number | null; jockeyElo: number | null; trainerElo: number | null; factorScores: string | null; eloComposite: number | null; factorBonus: number | null; finalScore: number | null; generatedAt: string; modelVersion: string | null; rank: number; source: string | null; sire: string | null; dam: string | null; damsire: string | null; pedigreeUpdatedAt: string | null; provenance: "historical-unverified" | "public-frozen-picks" };
 type VersionEvidence = { version: string; firstDate: string; lastDate: string; source: string | null; rows: number };
@@ -29,28 +28,12 @@ export const getLockedEvidence = createServerFn({ method: "GET" })
     const identities = await query<{ count: number }>(`SELECT COUNT(DISTINCT venue) count FROM race_meetings WHERE date=? AND venue IN ('ST','HV')`, [data.raceId.slice(5, 15)]);
     if (identities[0]?.count !== 1) throw new Error("同日馬場來源不唯一，暫不配對解釋紀錄");
     const settled = await query<{ settled: number }>(`SELECT 1 AS settled FROM race_results WHERE race_id=? AND finishing_position BETWEEN 1 AND 98 LIMIT 1`, [data.raceId]);
-    // PRO_ENFORCEMENT=on：伺服器按 FEATURE_TIERS 核實（賽後 explain.postrace=registered；賽前 explain.prerace=pro），
-    // 唔再只靠前端 TierGate。預設 off，同現況一樣。
-    const { proEnforcementEnabled, lockedEvidenceAllowed, projectLockedEvidence } = await import('./picks-projection');
-    const enforce = proEnforcementEnabled();
-    const viewer = await (await import('./picks-entitlement.server')).viewerTier();
-    if (viewer === 'guest' && identity.raceNumber !== 1) return null;
-    const tier = enforce ? viewer : null;
-    if (tier && !lockedEvidenceAllowed(tier, settled.length > 0)) return null;
+    // 完整分數及解釋一律由伺服器按 FEATURE_TIERS 核實；第 1 場亦唔再繞過 Pro 閘。
+    const { lockedEvidenceAllowed, projectLockedEvidence } = await import('./picks-projection');
+    const tier = await (await import('./picks-entitlement.server')).viewerTier();
+    if (!lockedEvidenceAllowed(tier, settled.length > 0)) return null;
     if (!settled.length) {
-      // 會籍單一來源：兩條路都係 loadUserTier → rpc my_entitlement()。PRO_ENFORCEMENT=on 時沿用上面已核實嘅 tier，唔再查第二次。
-      const pro = tier ? tier === 'pro' : await (await import('./evidence-viewer.server')).evidenceViewerIsPro();
-      if (!pro && identity.raceNumber !== 1) return null;
-      // Pro never reads the Worker: the admin edition is live, not frozen. Non-Pro uses only the
-      // public frozen picks gate via the server-only read-only site credential, never admin.
-      if (!pro) {
-        const { workerFetch } = await import('./site-reader.server');
-        const response = await workerFetch(`${TX_BASE}/api/analyze/today-picks`, { cache: 'no-store', signal: AbortSignal.timeout(15_000) });
-        if (!response.ok) return null;
-        const body = await response.json() as FrozenEvidenceBody;
-        if (!frozenEvidenceAllows(body, identity, false)) return null;
-      }
-      // Both paths require the original snapshot (SHA, lock passed, baseline rows, lock meta).
+      // Pro 只讀原凍結副本，唔讀 Worker 嘅臨場版本；SHA、鎖點、場地及馬匹全部要核實。
       const { frozenColumns, validateFrozenSnapshot, frozenEvidenceStatus } = await import('./frozen-racing');
       const [saved, current, metas] = await Promise.all([
         query<{ snapshot_json: string; sha256: string; ok: number | null }>(`SELECT s.snapshot_json,s.sha256,p.ok FROM prediction_original_snapshots s LEFT JOIN prediction_recovery_status p ON p.date=s.date AND p.engine=s.engine WHERE s.date=? AND s.engine='v12'`, [identity.date]),

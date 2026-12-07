@@ -2,7 +2,6 @@
 // 現階段資料來自倉庫內 JSON；日後改接 GET /api/explain/global 同 GET /api/explain/meeting?date=。
 
 import globalJson from "@/data/explain/global-stratified.json";
-import meetingsJson from "@/data/explain/latest-meetings.json";
 import catalogJson from "@/data/explain/feature-catalog.json";
 
 export type ExactlyBucket = { count: number; rate: number };
@@ -98,18 +97,14 @@ export type ExplainMeeting = {
 };
 
 export const EXPLAIN_GLOBAL = globalJson as unknown as ExplainGlobal;
-export const EXPLAIN_MEETINGS = (meetingsJson as unknown as { meetings: ExplainMeeting[] }).meetings;
 export const FEATURE_LABELS = new Map<string, string>(
   (catalogJson as unknown as { features: { id: string; lovableLabel?: string; labelZh: string }[] }).features.map(
     (f) => [f.id, f.lovableLabel ?? f.labelZh],
   ),
 );
 
-export function explainMeeting(date: string): ExplainMeeting | undefined {
-  return EXPLAIN_MEETINGS.find((m) => m.date === date);
-}
-
-export const EXPLAIN_DATES = EXPLAIN_MEETINGS.map((m) => m.date);
+// 公開日期清單只留日期；完整歷史四揀 JSON 唔入 browser 相依鏈，原證據檔保留不變。
+export const EXPLAIN_DATES = ["2026-09-16", "2026-09-13", "2026-09-09", "2026-09-06"];
 
 export const VENUE_ZH: Record<string, string> = { ST: "沙田", HV: "跑馬地" };
 

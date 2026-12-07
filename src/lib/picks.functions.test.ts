@@ -49,11 +49,11 @@ describe("getTodayPicksAll 伺服器投影", () => {
     expect(JSON.stringify(out.races[2])).not.toContain("pWin");
   });
 
-  it("已註冊：第1場完整，已完賽第2場完整，未完賽第3場只得首選身份（冇機率）", async () => {
+  it("已註冊：第1場完整，第2場起即使已完賽仍只得首選身份（冇機率）", async () => {
     mocks.tier.mockResolvedValue("registered");
     const out = await (getTodayPicksAll as any)({ data: undefined });
     expect(out.races[0].picks).toHaveLength(4);
-    expect(out.races[1].picks).toHaveLength(4);
+    expect(out.races[1].picks).toHaveLength(1);
     expect(out.races[2].picks).toHaveLength(1);
     expect(out.races[2].picks[0]).toEqual({ rank: 1, horseNumber: 1, horseId: "horse_H1", nameCh: "馬1", nameEn: "Horse 1" });
   });

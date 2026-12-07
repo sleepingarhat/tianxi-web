@@ -30,7 +30,7 @@ export function resultsOnlyRace(row: Row): Row {
   return { ...out, redacted: true };
 }
 
-/** Guest may see race 1 model data; later races stay results-only. */
+/** 非 Pro 只見第 1 場模型資料；其他場次只見官方賽果，唔可重組付費跨場原注。 */
 export function isGuestVisibleRace(raceNumber: unknown): boolean {
   return Number(raceNumber) === 1;
 }
@@ -117,12 +117,12 @@ function seasonFromMeetings(meetings: Row[]): Row | undefined {
 
 /** Public historical rollups stay public; hidden race-level model data never crosses the boundary. */
 export function projectFrozenReconciliation<T extends { races: any[] }>(body: T, tier: Tier): T {
-  if (tier === 'registered' || tier === 'pro') return body;
+  if (tier === 'pro') return body;
   return { ...body, races: body.races.map(r => isGuestVisibleRace(r.raceNumber) ? r : resultsOnlyRace(r)) } as T;
 }
 
 export function projectFreezeLedger<T extends { meetings?: any[]; season?: any }>(body: T, tier: Tier): T {
-  if (tier === 'registered' || tier === 'pro') return body;
+  if (tier === 'pro') return body;
   const meetings = body.meetings?.map(m => {
     const races = (m.races ?? []).map((r: Row) => isGuestVisibleRace(r.raceNumber) ? r : resultsOnlyRace(r));
     return { ...stripMeetingKpis(m), races, ...meetingKpisFromVisibleRaces(races) };
@@ -131,7 +131,7 @@ export function projectFreezeLedger<T extends { meetings?: any[]; season?: any }
 }
 
 export function projectReconciliationRows<T extends Row>(rows: T[], tier: Tier): T[] {
-  if (tier === 'registered' || tier === 'pro') return rows;
+  if (tier === 'pro') return rows;
   return rows.map(r => isGuestVisibleRace(r.raceNumber) ? r : {
     ...allowed(r, ['raceId','raceNumber','venue','horseId','name','horseNumber','startTime','finish']),
     rank: null, predictionHorseNumber: null, horseElo: null, jockeyElo: null, trainerElo: null,

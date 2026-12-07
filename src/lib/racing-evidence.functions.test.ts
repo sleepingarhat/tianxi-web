@@ -49,16 +49,14 @@ describe('賽前解釋實際讀取流程', () => {
   const workerCalls = () => mocks.fetch.mock.calls.filter(([url]) => !String(url).includes('/d1/'));
   const input = (n: number) => ({ data: { raceId: `race_2026-10-25_ST_${n}`, horseId: 'horse_K585' } });
 
-  it('無賽後races行仍可讀核實第1場原解釋，未設網站憑證亦不帶admin憑證', async () => {
-    expect(await read(input(1))).toMatchObject({ horseElo: 1500, provenance: 'public-frozen-picks' });
-    const query = mocks.query.mock.calls.find(([sql]) => sql.includes('horse_pedigree'));
-    expect(query?.[0]).not.toContain('JOIN races');
-    expect(query?.[1]).toEqual(['2026-10-25', 1, 'horse_K585']);
-    const worker = workerCalls();
-    expect(worker).toHaveLength(1);
-    const headers = new Headers(worker[0]?.[1]?.headers);
-    expect(headers.get('Authorization')).toBeNull();
-    expect(headers.get('X-Tianxi-Site-Token')).toBeNull();
+  it('訪客及免費會員第1場都唔可讀完整原分數', async () => {
+    mocks.tier.mockResolvedValue('guest');
+    expect(await read(input(1))).toBeNull();
+    mocks.tier.mockResolvedValue('registered');
+    expect(await read(input(1))).toBeNull();
+    expect(workerCalls()).toHaveLength(0);
+    expect(mocks.validate).not.toHaveBeenCalled();
+    expect(mocks.query.mock.calls.some(([sql]) => sql.includes('horse_pedigree'))).toBe(false);
   });
   it('免費用戶第2場不查原解釋', async () => {
     expect(await read(input(2))).toBeNull();
@@ -71,37 +69,34 @@ describe('賽前解釋實際讀取流程', () => {
     expect(await read(input(2))).toBeNull();
     expect(mocks.query.mock.calls.some(([sql]) => sql.includes('horse_pedigree'))).toBe(false);
   });
-  it('免費用戶公開版未凍結即拒絕', async () => {
-    body = () => ({ ...publicBody, frozen: false });
-    expect(await read(input(1))).toBeNull();
-    expect(mocks.validate).not.toHaveBeenCalled();
-  });
   it('Pro第1場及第2場只靠原副本核實，不呼叫Worker', async () => {
-    mocks.pro.mockResolvedValue(true);
+    mocks.tier.mockResolvedValue('pro');
     expect(await read(input(1))).toMatchObject({ horseElo: 1500, provenance: 'public-frozen-picks' });
     expect(await read(input(2))).toMatchObject({ horseElo: 1500, provenance: 'public-frozen-picks' });
     expect(workerCalls()).toHaveLength(0);
     expect(mocks.validate).toHaveBeenCalledTimes(2);
   });
   it('Pro原副本鎖點未過或核實失敗即拒絕', async () => {
-    mocks.pro.mockResolvedValue(true);
+    mocks.tier.mockResolvedValue('pro');
     mocks.validate.mockRejectedValue(new Error('凍結身份或鎖點未能核實'));
     await expect(read(input(2))).rejects.toThrow('凍結身份或鎖點未能核實');
     expect(mocks.query.mock.calls.some(([sql]) => sql.includes('horse_pedigree'))).toBe(false);
   });
   it('Pro原副本馬場或馬匹不符即拒絕', async () => {
-    mocks.pro.mockResolvedValue(true);
+    mocks.tier.mockResolvedValue('pro');
     mocks.validate.mockResolvedValue({ venue: 'HV', rows: [{ race_number: 2, horse_id: 'horse_K585' }] });
     expect(await read(input(2))).toBeNull();
     mocks.validate.mockResolvedValue({ venue: 'ST', rows: [{ race_number: 2, horse_id: 'horse_X1' }] });
     expect(await read(input(2))).toBeNull();
   });
   it('原副本不符拒絕，不回退賽後重算紀錄', async () => {
+    mocks.tier.mockResolvedValue('pro');
     mocks.validate.mockRejectedValue(new Error('原始副本指紋不一致'));
     await expect(read(input(1))).rejects.toThrow('原始副本指紋不一致');
     expect(mocks.query.mock.calls.some(([sql]) => sql.includes('horse_pedigree'))).toBe(false);
   });
   it('回傳只抄允許清單欄位', async () => {
+    mocks.tier.mockResolvedValue('pro');
     mocks.query.mockImplementation(async (sql: string) => {
       if (sql.includes('COUNT(DISTINCT venue)')) return [{ count: 1 }];
       if (sql.includes('FROM race_results')) return [{ settled: 1 }];
@@ -118,7 +113,7 @@ describe('賽前解釋實際讀取流程', () => {
       expect(workerCalls()).toHaveLength(0);
       expect(mocks.validate).not.toHaveBeenCalled();
     });
-    it('免費會員賽前唔得；賽後得', async () => {
+    it('免費會員賽前及賽後完整分數都唔得', async () => {
       mocks.tier.mockResolvedValue('registered');
       expect(await read(input(1))).toBeNull();
       mocks.query.mockImplementation(async (sql: string) => {
@@ -127,7 +122,8 @@ describe('賽前解釋實際讀取流程', () => {
         if (sql.includes('horse_pedigree')) return [{ horseElo: 1500, rank: 1 }];
         return [];
       });
-      expect(await read(input(2))).toMatchObject({ horseElo: 1500, provenance: 'historical-unverified' });
+      expect(await read(input(2))).toBeNull();
+      expect(mocks.query.mock.calls.some(([sql]) => sql.includes('horse_pedigree'))).toBe(false);
     });
     it('Pro 用同一個 tier，唔再另查 evidenceViewerIsPro，亦唔呼叫 Worker', async () => {
       mocks.tier.mockResolvedValue('pro');

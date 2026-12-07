@@ -17,7 +17,7 @@ export const getWithdrawalTracker = createServerFn({method:'GET'})
     const { viewerTier } = await import('./picks-entitlement.server');
     const tier = await viewerTier();
     const metricInputs = (frozen?.races ?? [])
-      .filter(r => tier !== 'guest' || isGuestVisibleRace(r.raceNumber))
+      .filter(r => tier === 'pro' || isGuestVisibleRace(r.raceNumber))
       .map(r => r.metricInput);
     return {
       date:data.date, source:snap?.source_url ?? null, sha256:snap?.sha256 ?? null, fetchedAt:snap?.fetched_at ?? null,
@@ -25,7 +25,7 @@ export const getWithdrawalTracker = createServerFn({method:'GET'})
       summary:frozen ? summarizeOfficialMetrics(metricInputs) : null,
       withdrawals:withdrawals.map(c=>{
         const race=frozen?.races.find(r=>r.raceNumber===c.raceNumber);
-        const visible = tier !== 'guest' || isGuestVisibleRace(c.raceNumber);
+        const visible = tier === 'pro' || isGuestVisibleRace(c.raceNumber);
         const pick=visible ? race?.picks.find(p=>p.horseNumber===c.horseNumber&&horseDisplayName(p.nameCh,p.horseId)===c.horseName) : null;
         return {...c, originalRank:pick?.rank ?? null,
           beforeLock:frozen && c.announcedAtIso ? Date.parse(c.announcedAtIso)<=Date.parse(frozen.lockAt) : null,

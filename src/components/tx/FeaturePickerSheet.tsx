@@ -3,13 +3,12 @@ import { Check, Lock, Search, SlidersHorizontal } from "lucide-react";
 
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import {
-  FEATURE_CATALOG,
-  FEATURE_STATS,
   GROUP_LABEL,
   SOURCE_LABEL,
   STATUS_LABEL,
   type FeatureGroup,
 } from "@/lib/feature-catalog";
+import { useFeatureCatalog } from "@/lib/useFeatureCatalog";
 import { CATALOG_TO_FEATURE, FEATURES, FEATURE_MAP, type FeatureId } from "@/lib/race-data";
 
 type Props = {
@@ -32,11 +31,13 @@ export function FeaturePickerSheet({ selected, onToggle, onSelectAll, onClear }:
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const [onlyRankable, setOnlyRankable] = useState(false);
+  const catalog = useFeatureCatalog();
+  const rows = catalog.data?.rows ?? [];
 
   const groups = useMemo(() => {
     const map = new Map<FeatureGroup | "site", { label: string; rows: any[] }>();
     map.set("site", { label: "網站即場自算", rows: EXTRA_RANKABLE.map((f) => ({ site: f })) });
-    for (const row of FEATURE_CATALOG) {
+    for (const row of rows) {
       if (!map.has(row.group)) map.set(row.group, { label: GROUP_LABEL[row.group], rows: [] });
       map.get(row.group)!.rows.push({ cat: row });
     }
@@ -55,8 +56,15 @@ export function FeaturePickerSheet({ selected, onToggle, onSelectAll, onClear }:
         }),
       }))
       .filter((g) => g.rows.length > 0);
-  }, [q, onlyRankable]);
+  }, [q, onlyRankable, rows]);
 
+  if (catalog.isLoading) {
+    return <button type="button" disabled className="w-full rounded-md border border-tan bg-paper px-3 py-2.5 text-left text-[12px] text-ink-3">特徵目錄載入中…</button>;
+  }
+  if (catalog.isError || !catalog.data) {
+    return <button type="button" onClick={() => void catalog.refetch()} className="w-full rounded-md border border-tan bg-paper px-3 py-2.5 text-left text-[12px] text-gold">特徵目錄讀取失敗，按此重試</button>;
+  }
+  const stats = catalog.data.stats;
   const rankableCount = FEATURES.length;
 
   return (
@@ -99,12 +107,12 @@ export function FeaturePickerSheet({ selected, onToggle, onSelectAll, onClear }:
       <SheetContent side="bottom" className="flex h-[88vh] flex-col gap-0 bg-paper p-0">
         <SheetHeader className="border-b border-hairline px-4 pb-3 pt-4 text-left">
           <SheetTitle className="font-serif-tc text-base text-brown">
-            特徵目錄 · 全部 {FEATURE_STATS.total} 項
+            特徵目錄 · 全部 {stats.total} 項
           </SheetTitle>
           <p className="text-[11px] leading-relaxed text-ink-3">
             「已採用／未採用／永不採用」係引擎訓練狀態，「可排序」只代表呢頁可以即場排名，兩者唔係同一回事。未採用因子都可以排序，已採用因子亦未必全部開放。
-            引擎目錄 {FEATURE_STATS.total} 項（已採用 {FEATURE_STATS.adopted}、未採用 {FEATURE_STATS.pending}
-            、永不採用 {FEATURE_STATS.never}），其中 {FEATURES.length - EXTRA_RANKABLE.length}{" "}
+            引擎目錄 {stats.total} 項（已採用 {stats.adopted}、未採用 {stats.pending}
+            、永不採用 {stats.never}），其中 {FEATURES.length - EXTRA_RANKABLE.length}{" "}
             項可即場排序；另有 {EXTRA_RANKABLE.length} 項網站自算特徵。灰色鎖圖示者屬引擎內部訓練特徵，唔可以單獨排序。
           </p>
         </SheetHeader>
@@ -145,8 +153,8 @@ export function FeaturePickerSheet({ selected, onToggle, onSelectAll, onClear }:
                   const zh = site ? site.label : cat.zh;
                   const note = site ? site.note : cat.note;
                   const gainPct =
-                    cat?.gain != null && FEATURE_STATS.maxGain > 0
-                      ? Math.max(2, Math.round((cat.gain / FEATURE_STATS.maxGain) * 100))
+                    cat?.gain != null && stats.maxGain > 0
+                      ? Math.max(2, Math.round((cat.gain / stats.maxGain) * 100))
                       : null;
                   return (
                     <button

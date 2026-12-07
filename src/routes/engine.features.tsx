@@ -8,14 +8,13 @@ import { AppShell } from "@/components/tx/AppShell";
 import { EnginePipeline } from "@/components/tx/EnginePipeline";
 import { Card, Disclaimer, PageHead, Pill, Stat, StatGrid } from "@/components/tx/ui";
 import {
-  FEATURE_CATALOG,
-  FEATURE_STATS,
   GROUP_LABEL,
   SOURCE_LABEL,
   STATUS_LABEL,
   type FeatureGroup,
   type FeatureStatus,
 } from "@/lib/feature-catalog";
+import { useFeatureCatalog } from "@/lib/useFeatureCatalog";
 
 export const Route = createFileRoute("/engine/features")({
   head: () => ({
@@ -24,7 +23,7 @@ export const Route = createFileRoute("/engine/features")({
       {
         name: "description",
         content:
-          "天喜預測引擎全部特徵因子公開：已採用 52 項及其模型重要度、未採用因子與原因（回測未過關／會偷答案／覆蓋不足），逐項白話解釋。",
+          "天喜預測引擎特徵因子會員目錄：已採用 52 項及其模型重要度、未採用因子與原因（回測未過關／會偷答案／覆蓋不足），逐項白話解釋。",
       },
       { property: "og:title", content: "特徵選取表 · 天喜預測引擎" },
       { property: "og:description", content: "引擎用咗咩、冇用咩、為什麼，全部逐項列明。" },
@@ -51,9 +50,11 @@ const FILTERS: { id: "all" | FeatureStatus; label: string }[] = [
 function FeatureCatalogPage() {
   const [filter, setFilter] = useState<"all" | FeatureStatus>("all");
   const [sortByGain, setSortByGain] = useState(true);
+  const catalog = useFeatureCatalog();
+  const catalogRows = catalog.data?.rows ?? [];
 
   const groups = useMemo(() => {
-    const rows = FEATURE_CATALOG.filter((f) => filter === "all" || f.status === filter);
+    const rows = catalogRows.filter((f) => filter === "all" || f.status === filter);
     const map = new Map<FeatureGroup, typeof rows>();
     for (const r of rows) {
       if (!map.has(r.group)) map.set(r.group, []);
@@ -68,10 +69,23 @@ function FeatureCatalogPage() {
     return [...map.entries()].sort(
       (a, b) => Math.max(...b[1].map((x) => x.gain ?? 0)) - Math.max(...a[1].map((x) => x.gain ?? 0)),
     );
-  }, [filter, sortByGain]);
+  }, [filter, sortByGain, catalogRows]);
+
+  if (catalog.isLoading || catalog.isError || !catalog.data) {
+    return (
+      <AppShell page="engine" ticker="特徵選取表 · 會員完整目錄">
+        <PageHead en="Feature catalog" title="特徵選取表" />
+        <Card title="逐項清單" en="All features">
+          <p className="py-4 text-center text-[12px] text-ink-3">{catalog.isLoading ? "特徵目錄載入中…" : "特徵目錄暫未能讀取，請稍後再試。"}</p>
+          {catalog.isError ? <button type="button" onClick={() => void catalog.refetch()} className="mx-auto block text-[12px] font-bold text-gold">重新讀取</button> : null}
+        </Card>
+      </AppShell>
+    );
+  }
+  const stats = catalog.data.stats;
 
   return (
-    <AppShell page="engine" ticker="特徵選取表 · 引擎用咗咩、冇用咩，全部公開">
+    <AppShell page="engine" ticker="特徵選取表 · 會員完整目錄">
       <PageHead
         en="Feature catalog"
         title="特徵選取表"
@@ -80,10 +94,10 @@ function FeatureCatalogPage() {
 
       <Card title="總覽" en="Overview">
         <StatGrid cols={4}>
-          <Stat label="目錄總數" value={FEATURE_STATS.total} sub="項因子" />
-          <Stat label="已採用" value={FEATURE_STATS.adopted} sub="天喜LGB 生產" />
-          <Stat label="未採用" value={FEATURE_STATS.pending} sub="回測未過關" />
-          <Stat label="永不採用" value={FEATURE_STATS.never} sub="偷答案／重複" />
+          <Stat label="目錄總數" value={stats.total} sub="項因子" />
+          <Stat label="已採用" value={stats.adopted} sub="天喜LGB 生產" />
+          <Stat label="未採用" value={stats.pending} sub="回測未過關" />
+          <Stat label="永不採用" value={stats.never} sub="偷答案／重複" />
         </StatGrid>
         <p className="mt-2 text-[11px] leading-relaxed text-ink-2">
           實例：休賽復出一組 8 項因子開發完成後回測，非開鑼日前三命中由 87.2% 跌到 84.8%，所以至今未上線，仍在做開鑼日專屬驗證。市場賠率係刻意零權重，只作對照顯示。
@@ -130,7 +144,7 @@ function FeatureCatalogPage() {
               </h3>
               <div className="space-y-1.5">
                 {rows.map((f) => {
-                  const w = f.gain ? Math.max(2, Math.round((f.gain / FEATURE_STATS.maxGain) * 100)) : 0;
+                  const w = f.gain ? Math.max(2, Math.round((f.gain / stats.maxGain) * 100)) : 0;
                   return (
                     <div key={f.id} className="rounded-[8px] border border-hairline bg-paper px-2.5 py-2">
                       <div className="flex items-start gap-2">

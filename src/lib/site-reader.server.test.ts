@@ -8,6 +8,8 @@ vi.mock("@tanstack/react-start", () => ({ createServerFn: () => {
   return builder;
 } }));
 vi.mock("./picks-entitlement.server", () => ({ viewerTier: () => mocks.tier() }));
+vi.mock('./lookup-boundary.server',()=>({knownMeeting:async()=>true}));
+vi.mock('./bounded-read.server',()=>({boundedRead:(_key:string,_ttl:number,load:()=>unknown)=>load()}));
 vi.mock("./computed-cache.server", () => ({ CACHE_TTL: 1, cached: (_k: string, _t: number, fn: () => unknown) => mocks.cached(fn) }));
 vi.mock('@tanstack/react-start/server', () => ({ setResponseHeader: vi.fn() }));
 vi.mock('./public-racing-evidence.server', () => ({ publicRacingQuery: (sql: string) => mocks.query(sql) }));
@@ -84,11 +86,16 @@ describe("單日對帳分級", () => {
     expect(r2.actualTop4.every((a: object) => !("hit" in a))).toBe(true);
     expect(r2.actualTop4.map((a: { horseNumber: number }) => a.horseNumber)).toEqual([1, 2, 3, 6]);
   });
-  it.each(["registered", "pro"])("%s 收到完整回應", async (tier) => {
+  it.each(["registered", "pro"])("%s 只收到權限內回應", async (tier) => {
     mocks.tier.mockResolvedValue(tier);
     const out = await (getMeetingHitRate as any)({ data: { date: "2026-10-25" } });
-    expect(out.races[1].predictedTop4).toHaveLength(4);
-    expect(out.races[1].redacted).toBeUndefined();
+    if (tier === "pro") {
+      expect(out.races[1].predictedTop4).toHaveLength(4);
+      expect(out.races[1].redacted).toBeUndefined();
+    } else {
+      expect(out.races[1].predictedTop4).toBeUndefined();
+      expect(out.races[1].redacted).toBe(true);
+    }
   });
   it("拒絕無效日期", async () => {
     await expect((async () => (getMeetingHitRate as any)({ data: { date: "2026-10-25&x=1" } }))()).rejects.toThrow();
@@ -127,30 +134,20 @@ describe('today-picks 實際請求憑證回歸', () => {
     expect(new Headers(call[1]?.headers).get('authorization')).toBe('Bearer test-admin-oracle');
   });
 
-  it('非Pro第1場解釋帶網站唯讀憑證，保留no-store及15秒timeout，不帶admin', async () => {
+  it('非Pro第1場完整解釋直接拒絕，唔呼叫Worker或帶任何憑證', async () => {
     vi.stubEnv('TIANXI_ADMIN_TOKEN', 'test-admin-not-for-evidence');
-    const timeout = vi.spyOn(AbortSignal, 'timeout');
-    mocks.pro.mockResolvedValue(false);
+    mocks.tier.mockResolvedValue('registered');
     mocks.query.mockImplementation(async (sql: string) => {
       if (sql.includes('COUNT(DISTINCT venue)')) return [{ count: 1 }];
       if (sql.includes('prediction_original_snapshots')) return [{ snapshot_json: '{}', sha256: 'test', ok: 1 }];
       if (sql.includes('horse_pedigree')) return [{ horseElo: 1500, rank: 1 }];
       return [];
     });
-    mocks.validate.mockResolvedValue({ venue: 'ST', rows: [{ race_number: 1, horse_id: 'horse_K585' }] });
-    mocks.fetch.mockResolvedValue({ ok: true, json: async () => ({ frozen: true, date: '2026-10-25', venue: 'ST', races: [{ raceNumber: 1, picks: [{ horseId: 'horse_K585' }] }] }) });
-    try {
-      const out = await getLockedEvidence({ data: { raceId: 'race_2026-10-25_ST_1', horseId: 'horse_K585' } });
-      expect(out).toMatchObject({ horseElo: 1500 });
-      expect(mocks.fetch).toHaveBeenCalledTimes(1);
-      const call = mocks.fetch.mock.calls[0] ?? [];
-      expect(call[0]).toBe(`${TX_BASE}/api/analyze/today-picks`);
-      expect(headerOf(call)).toBe(token);
-      expect(new Headers(call[1]?.headers).get('authorization')).toBeNull();
-      expect(call[1]?.cache).toBe('no-store');
-      expect(call[1]?.signal).toBeInstanceOf(AbortSignal);
-      expect(timeout).toHaveBeenCalledWith(15_000);
-    } finally { timeout.mockRestore(); }
+    const out = await getLockedEvidence({ data: { raceId: 'race_2026-10-25_ST_1', horseId: 'horse_K585' } });
+    expect(out).toBeNull();
+    expect(mocks.fetch).not.toHaveBeenCalled();
+    expect(mocks.validate).not.toHaveBeenCalled();
+    expect(mocks.query.mock.calls.some(([sql]) => sql.includes('horse_pedigree'))).toBe(false);
   });
 
   it.each([false, true])('馬會改動檢查 fresh=%s 帶網站憑證，保留既有admin用途及timeout', async fresh => {
@@ -191,7 +188,7 @@ describe("分層對帳", () => {
     }
     expect(mocks.fetch.mock.calls.some(c => String(c[0]).includes("githubusercontent"))).toBe(true);
   });
-  it("訪客只見第1場四揀；登記會員完整", async () => {
+  it("非 Pro 只見第1場四揀；Pro 完整", async () => {
     // 快取回傳完整結果，分級喺快取之後做
     const full0 = { rows: [], meetings: [{ date: "2026-10-25", venue: "ST", races: [race(1), race(2)].map(r => ({ ...r, originalTop4: [1, 2, 3, 4] })) }] };
     mocks.cached.mockImplementation(() => structuredClone(full0));
@@ -202,6 +199,9 @@ describe("分層對帳", () => {
     expect(races[1]).not.toHaveProperty("predictedTop4");
     expect(races[1]).not.toHaveProperty("originalTop4");
     mocks.tier.mockResolvedValue("registered");
+    const registered = await (getCoverageAudit as any)({ data: { days: 30 } });
+    expect(registered.meetings[0].races[1]).not.toHaveProperty("predictedTop4");
+    mocks.tier.mockResolvedValue("pro");
     const full = await (getCoverageAudit as any)({ data: { days: 30 } });
     expect(full.meetings[0].races[1].predictedTop4).toHaveLength(4);
   });

@@ -1720,6 +1720,10 @@ export type Database = {
       }
       is_pro: { Args: { uid: string }; Returns: boolean }
       member_account_stats: { Args: Record<PropertyKey, never>; Returns: Json }
+      member_watch_freshness: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       membership_entitlement: { Args: { uid: string }; Returns: Json }
       membership_for_notification_job: { Args: { uid: string }; Returns: Json }
       membership_gate_at: { Args: Record<PropertyKey, never>; Returns: string }

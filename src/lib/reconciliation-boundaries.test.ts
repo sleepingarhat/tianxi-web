@@ -23,10 +23,12 @@ describe('直接公開接口與逐匹函數邊界',()=>{
     expect(r.status).toBe(200);expect(r.headers.get('cache-control')).toBe('private, no-store');
     expect((await r.json()).meetings[0].races[0]).not.toHaveProperty('predictedTop4');
   });
-  it.each(['registered','pro'])('%s經伺服器核實後HTTP取完整資料',async tier=>{
+  it.each(['registered','pro'])('%s經伺服器核實後只取權限內資料',async tier=>{
     m.tier.mockResolvedValue(tier);
     const r=await (frozen as any).server.handlers.GET({request:new Request('https://site.test/api/public/frozen-racing?date=2026-10-25')});
-    expect((await r.json()).races[1].picks).toEqual([13]);
+    const body=await r.json();
+    if(tier==='pro') expect(body.races[1].picks).toEqual([13]);
+    else expect(body.races[1]).not.toHaveProperty('picks');
   });
   it('逐匹對帳guest R2分數移除但結果仍在',async()=>{
     m.query.mockResolvedValueOnce([{venue:'ST'}]).mockResolvedValueOnce([{count:1}]).mockResolvedValueOnce([{raceNumber:2,horseNumber:8,rank:1,score:99,finish:1,generatedAt:'2026-10-25T01:00:00Z'}]);

@@ -17,6 +17,7 @@ export const listWatchlist=createServerFn({method:'POST'}).middleware([requireSu
 });
 export const mutateWatch=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((data:unknown)=>z.object({action:z.enum(['add','remove','active']),horseId,horseName:z.string().max(120).optional(),active:z.boolean().optional(),swapOutHorseId:horseId.optional()}).parse(data)).handler(async({data,context})=>{
  const {loadUserTier}=await import('./tier.server'); const info=await loadUserTier(context.supabase,context.userId);
+ if(data.action==='add'){const {knownHorseIds}=await import('./lookup-boundary.server');if(!(await knownHorseIds([data.horseId])).includes(data.horseId))throw new Error('未有呢匹馬嘅官方紀錄');}
  const {supabaseAdmin}=await import('@/integrations/supabase/client.server');
  const r=await supabaseAdmin.rpc('mutate_horse_watch',{uid:context.userId,lim:Math.min(90,info.watchLimit),action:data.action,hid:data.horseId,...(data.horseName ? {hname:data.horseName}:{}),active:data.active ?? true,...(data.swapOutHorseId ? {swap_id:data.swapOutHorseId}:{})});
  if(r.error) { const settings=await context.supabase.from('app_settings').select('value').eq('key','watch_limit_pro').single(); const proLimit=typeof settings.data?.value==='number'?settings.data.value:90; throw new Error(r.error.message.includes('WATCH_LIMIT')?`WATCH_LIMIT: ${watchLimitMessage(info.watchLimit,proLimit,info.gateOpen,info.tier)}`:r.error.message); }
@@ -35,7 +36,7 @@ export const getLatestHorseEvents=createServerFn({method:'POST'}).middleware([re
  const followed=await context.supabase.from('horse_watchlist').select('horse_id').eq('user_id',context.userId).in('horse_id',data.horseIds);
  if(followed.error)throw new Error('愛駒身份未能核實');const ids=followed.data.map(r=>r.horse_id);if(ids.length!==new Set(data.horseIds).size)throw new Error('只可讀取自己追蹤嘅馬匹');
  const result:Record<string,{title:string;date:string}>={}; if(!ids.length)return result;
- try { const {watchFeedSenderSecret}=await import('./shared-secret.server'); const secret=watchFeedSenderSecret(); if(secret) { const since=new Date(Date.now()+8*3600000-14*86400000).toISOString().slice(0,10);const response=await fetch(`https://tianxi-backend.tianxi-entertainment.workers.dev/api/watch/events?horse_ids=${encodeURIComponent(ids.join(','))}&since=${since}&trackwork=all`,{headers:{'x-cron-secret':secret},signal:AbortSignal.timeout(10000)});if(response.ok){ const {projectLatestEvents}=await import('./watch-events'); Object.assign(result,projectLatestEvents(await response.json(),ids)); } } }catch { /* historical notification fallback; never expose provider secrets */ }
+ try {const [{readOwnedWatchFeed},{projectLatestEvents}]=await Promise.all([import('./watch-feed-reader.server'),import('./watch-events')]);Object.assign(result,projectLatestEvents(await readOwnedWatchFeed(context.userId,ids,14),ids));}catch { /* private stored-event fallback */ }
  const fallback=await context.supabase.from('watch_notifications').select('horse_id,title,event_date,created_at').eq('user_id',context.userId).in('horse_id',ids).gte('created_at',new Date(Date.now()-14*86400000).toISOString()).order('created_at',{ascending:false}).limit(1000);
  for(const r of fallback.data ?? []) if(r.horse_id && !result[r.horse_id])result[r.horse_id]={title:r.title,date:r.event_date ?? r.created_at.slice(0,10)}; return result;
 });
@@ -45,10 +46,7 @@ export const getHorseFeed=createServerFn({method:'POST'}).middleware([requireSup
  if(followed.error)throw new Error('愛駒身份未能核實');const ids=followed.data.map(r=>r.horse_id);if(ids.length!==new Set(data.horseIds).size)throw new Error('只可讀取自己追蹤嘅馬匹');
  const {projectHorseFeed}=await import('./watch-events');
  if(!ids.length)return {available:true,feed:projectHorseFeed({},[])};
- try { const {watchFeedSenderSecret}=await import('./shared-secret.server'); const secret=watchFeedSenderSecret(); if(!secret)throw new Error('動態來源暫時讀取唔到');
-  const since=new Date(Date.now()+8*3600000-30*86400000).toISOString().slice(0,10);
-  const response=await fetch(`https://tianxi-backend.tianxi-entertainment.workers.dev/api/watch/events?horse_ids=${encodeURIComponent(ids.join(','))}&since=${since}&trackwork=all`,{headers:{'x-cron-secret':secret},signal:AbortSignal.timeout(10000)});
-  if(!response.ok)throw new Error('動態來源暫時讀取唔到');
-  return {available:true,feed:projectHorseFeed(await response.json(),ids)};
+ try { const {readOwnedWatchFeed}=await import('./watch-feed-reader.server');
+  return {available:true,feed:projectHorseFeed(await readOwnedWatchFeed(context.userId,ids,30),ids)};
  } catch { throw new Error('動態來源暫時讀取唔到'); }
 });

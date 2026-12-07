@@ -29,7 +29,7 @@
 - Coverage shares racing-visibility frozen rows/full closing CSVs; guides exclude same-day/future form and finish positions. Why: auditable denominators and pre-race evidence, no prediction writes.
 - RacePositionMap pairs historical medians and actual checkpoints, separates finish rank and cites sources; history is not frozen.
 - Server today-picks/hit-rate reads use workerFetch, including evidence, prelock and admin/fresh paths; preserve admin authorization and timeouts. It attaches the read-only site token only to Worker URLs; browsers never call hit-rate directly and tier projection runs after shared caches. Why: restricted anonymous modes must not break reads or grant privileges.
-- Racing evidence reads match canonical date/venue/race/horse without requiring settled race rows; pre-race scores need the verified original snapshot (SHA, lock passed, baseline). Pro is authorized server-side and reads no Worker/admin edition; non-Pro also needs the public frozen picks. Isolate browser caches by user; pedigrees stay separate. Why: admin editions are live, not frozen.
+- Full evidence and cross-race picks require server-side Pro; the full feature catalog is server-only after registered auth. Public race-1 picks keep frozen SHA checks and user-isolated caches. Why: client gates and bundles are not access control.
 
 - Race SSR/canonicals use public entries; sitemap pages by offset, fails incomplete reads and omits generated lastmod. Why: auditable discovery.
 
@@ -68,6 +68,7 @@
 - Cross-repo audits use docs/repository-policy.json, pinned default-branch commits, explicit historical scopes and fail-closed reads; only racing hosts the hourly read-only audit. Why: detect drift without rewriting evidence or duplicate mirror jobs.
 - Results verify displayed 賽事日期 before writes; fallback pages stay pending. RESULT race timeouts always alert; meeting/job suppression requires nonempty valid future starts. Why: fallback pages and missing D1 timing certify neither identity nor pre-race status.
 
-- Reconciliation HTTP/RPC uses server-verified guest result-only allowlists; raw frozen readers stay internal, members send bearer auth, identity changes clear private caches. Why: alternate endpoints/caches cannot bypass hidden-race protection.
+- Reconciliation HTTP/RPC uses server-verified non-Pro result-only allowlists; raw frozen readers stay internal, members send bearer auth, identity changes clear private caches. Why: alternate endpoints/caches cannot bypass hidden-race protection.
 - Pro AI search/MCP proxy check Pro server-side; MCP tokens hashed. Why: UI gate is cosmetic.
 - Floating search geometry is viewport-clamped and tested. Why: dragging must not hide search controls.
+- Lookup boundaries and caches follow src/lib/AGENTS.md; quota columns stay service-only. Why: direct APIs and repeated reads cannot bypass UI limits.

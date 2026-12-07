@@ -23,6 +23,6 @@ export function projectMeetingDates<T extends { date: string }>(rows: readonly T
   const past = [...rows].filter(r => r.date <= today).sort((a, b) => b.date.localeCompare(a.date));
   return tierHas(tier, "registered") ? [...rows] : past.slice(0, 1);
 }
-export function explainTier(date: string, today: string, resultsFinal: boolean): "registered" | "pro" {
-  return date >= today && !resultsFinal ? "pro" : "registered";
+export function explainTier(_date: string, _today: string, _resultsFinal: boolean): "pro" {
+  return "pro";
 }

@@ -19,6 +19,9 @@ vi.mock("@tanstack/react-start", () => ({
 
 vi.mock("@/integrations/supabase/auth-middleware", () => ({ requireSupabaseAuth: {} }));
 vi.mock("./tier.server", () => ({ requireTier: () => ({}) }));
+vi.mock('./public-racing-evidence.server',()=>({publicRacingQuery:async(_sql:string,ids:string[])=>ids.map(id=>({id}))}));
+vi.mock('./bounded-read.server',()=>({boundedRead:(_key:string,_ttl:number,load:()=>unknown)=>load()}));
+vi.mock('@tanstack/react-start/server',()=>({setResponseHeader:vi.fn()}));
 vi.mock("./site-reader.server", async () => {
   const actual =
     await vi.importActual<typeof import("./site-reader.server")>("./site-reader.server");

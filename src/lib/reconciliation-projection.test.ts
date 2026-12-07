@@ -24,8 +24,17 @@ describe('訪客只見第1場完整、其餘只見賽果', () => {
     }
     expect(body.races[1]?.picks).toHaveLength(4);
   });
-  it.each(['registered','pro'] as const)('%s保持完整11場', tier => {
-    expect(projectFrozenReconciliation(body,tier)).toBe(body);
+  it('Pro保持完整11場', () => {
+    expect(projectFrozenReconciliation(body,'pro')).toBe(body);
+  });
+  it('一般會員唔可以重組第2場起嘅付費跨場原注', () => {
+    const out = projectFrozenReconciliation(body,'registered');
+    expect(out.races[0]?.picks).toEqual(body.races[0]?.picks);
+    for (const r of out.races.slice(1)) {
+      expect(r).toMatchObject({ redacted: true });
+      expect(r).not.toHaveProperty('picks');
+      expect(r).not.toHaveProperty('predictedTop4');
+    }
   });
   it('隱藏賽果可借同馬ID馬號名稱，但不借排名及分數', () => {
     const out=projectFrozenReconciliation({races:[{raceNumber:2,picks:[{horseId:'horse_K343',horseNumber:6,nameCh:'鋼星',rank:1,finalScore:99}],results:[{horseId:'horse_K343',horseNumber:6,finishingPosition:2}]}]},'guest');
@@ -79,9 +88,17 @@ describe('訪客只見第1場完整、其餘只見賽果', () => {
     expect(out.season).toMatchObject({ meetings: 1, racesEvaluated: 1, top4AvgIntersect: 2 });
     expect(out.season?.top4AvgIntersect).not.toBe(1.909);
   });
-  it.each(['registered','pro'] as const)('對帳表 %s 保留全日 meeting KPI', tier => {
+  it('對帳表 Pro 保留全日 meeting KPI', () => {
     const bodyIn = { meetings: [{ date: body.date, racesEvaluated: 11, top4AvgIntersect: 1.909, races: [race(1), race(2)] }], season: { meetings: 1, racesEvaluated: 11, top4AvgIntersect: 1.909 } };
-    expect(projectFreezeLedger(bodyIn, tier)).toBe(bodyIn);
+    expect(projectFreezeLedger(bodyIn, 'pro')).toBe(bodyIn);
+  });
+  it('對帳表一般會員唔見後續場次原注或全日模型 KPI', () => {
+    const bodyIn = { meetings: [{ date: body.date, racesEvaluated: 11, top4AvgIntersect: 1.909, races: [race(1), race(2)] }] };
+    const out = projectFreezeLedger(bodyIn, 'registered');
+    expect(out.meetings?.[0]?.races[1]).toMatchObject({ redacted: true });
+    expect(out.meetings?.[0]?.races[1]).not.toHaveProperty('predictedTop4');
+    expect(out.meetings?.[0]?.racesEvaluated).toBe(0);
+    expect(out.meetings?.[0]?.top4AvgIntersect).toBeNull();
   });
 
   it('退出摘要訪客只計可見場，唔把隱藏場當全日分母', () => {

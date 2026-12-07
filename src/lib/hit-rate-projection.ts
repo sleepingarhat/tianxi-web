@@ -5,11 +5,6 @@ import type { Tier } from "./tiers";
 const STRIP = new Set(["predictedTop4", "predictedFifth", "boxPayouts", "scoreSource", "ensembleAlpha", "originalTop4"]);
 const isHitKey = (k: string) => /Hit$/.test(k) || /IntersectCount$/.test(k) || k === "hit";
 
-function firstRaceNumber(races: any[]): number | null {
-  const nums = races.map(r => Number(r?.raceNumber)).filter(Number.isFinite);
-  return nums.length ? Math.min(...nums) : null;
-}
-
 export function redactRace(race: any): any {
   const out: any = {};
   for (const [k, v] of Object.entries(race ?? {})) {
@@ -27,21 +22,19 @@ export function redactRace(race: any): any {
 }
 
 export function projectHitRate<T>(body: T, tier: Tier): T {
-  if (tier !== "guest") return body;
+  if (tier === "pro") return body;
   const j: any = body;
   const races: any[] = Array.isArray(j?.races) ? j.races : [];
-  const first = firstRaceNumber(races);
-  return { ...j, races: races.map(r => (first != null && Number(r?.raceNumber) === first && !r?.redacted ? r : redactRace(r))) };
+  return { ...j, races: races.map(r => (Number(r?.raceNumber) === 1 && !r?.redacted ? r : redactRace(r))) };
 }
 
 export function projectCoverageAudit<T extends { meetings: { races: any[] }[] }>(audit: T, tier: Tier): T {
-  if (tier !== "guest") return audit;
+  if (tier === "pro") return audit;
   return {
     ...audit,
     meetings: audit.meetings.map(m => {
-      const first = firstRaceNumber(m.races);
       return { ...m, races: m.races.map(r => {
-        if (first != null && Number(r?.raceNumber) === first) return r;
+        if (Number(r?.raceNumber) === 1) return r;
         const { predictedTop4: _p, originalTop4: _o, ...rest } = r ?? {};
         return { ...rest, redacted: true };
       }) };

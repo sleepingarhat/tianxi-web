@@ -3,6 +3,7 @@ import { useState } from "react";
 import { TxBar } from "@/components/tx/viz";
 import { explainHorse, type WhyFactor } from "@/lib/why-picked";
 import type { Horse } from "@/lib/race-data";
+import { useFeatureCatalog } from "@/lib/useFeatureCatalog";
 
 function FactorRow({ f, maxAbs, tone }: { f: WhyFactor; maxAbs: number; tone: "win" | "lose" }) {
   const ratio = Math.min(1, Math.abs(f.contribution) / maxAbs);
@@ -36,7 +37,8 @@ export function WhyPicked({
   defaultOpen?: boolean;
 }) {
   const [open, setOpen] = useState(defaultOpen);
-  const why = explainHorse(horses, horseNo);
+  const catalog = useFeatureCatalog();
+  const why = catalog.data ? explainHorse(horses, horseNo, 4, catalog.data.rows) : null;
   if (!why || (!why.up.length && !why.down.length)) return null;
 
   return (

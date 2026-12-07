@@ -148,7 +148,7 @@ function RootComponent() {
   useEffect(() => { if ('serviceWorker' in navigator && window.top === window.self) void navigator.serviceWorker.register('/sw.js').catch(() => {}); }, []);
   useEffect(() => {
     let identity: KnownIdentity = undefined;
-    const privateReads = new Set(['todayPicksAll','verified-results-audit','pvr-frozen','freezeLedger','prediction-reconciliation','original-race-audit','exotic-trio-verified-original','withdrawal-tracker','topPicks','cmpStyles']);
+    const privateReads = new Set(['todayPicksAll','verified-results-audit','pvr-frozen','freezeLedger','prediction-reconciliation','original-race-audit','exotic-trio-verified-original','withdrawal-tracker','topPicks','cmpStyles','feature-catalog']);
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
       // 切返分頁時同一帳戶會再收到 SIGNED_IN；只有身份真係改變先清私人快取，避免畫面無故跳返載入中。
       const next = authCacheAction(identity, event, session?.user.id ?? null);

@@ -2,20 +2,17 @@
 // 用同場全體馬匹嘅特徵分做標準化（z-score），再按天喜LGB 特徵重要度（gain）加權，
 // 得出「邊幾項推高、邊幾項拉低」呢匹馬嘅排名。屬局部解釋，唔等於模型內部 SHAP 值。
 
-import { FEATURE_CATALOG } from "./feature-catalog";
+import type { FeatureRow } from "./feature-catalog";
 import { FEATURES, FEATURE_MAP, type FeatureId, type Horse } from "./race-data";
 
-const GAIN = new Map<string, number>(
-  FEATURE_CATALOG.filter((f) => f.status === "adopted" && f.gain).map((f) => [f.id, f.gain!]),
-);
-const MAX_GAIN = Math.max(1, ...GAIN.values());
-
-/** 每個可即場排序特徵嘅權重（0-1）；冇對應目錄項嘅用中性權重。 */
-export function featureWeight(id: FeatureId): number {
+/** 每個可即場排序特徵嘅權重（0-1）；目錄由受保護伺服器函數提供。 */
+export function featureWeight(id: FeatureId, catalog: FeatureRow[]): number {
   const catalogId = FEATURE_MAP[id]?.catalogId;
-  const gain = catalogId ? GAIN.get(catalogId) : undefined;
+  const gains = new Map(catalog.filter((f) => f.status === "adopted" && f.gain).map((f) => [f.id, f.gain!]));
+  const gain = catalogId ? gains.get(catalogId) : undefined;
   if (gain == null) return 0.25;
-  return Math.max(0.05, gain / MAX_GAIN);
+  const maxGain = Math.max(1, ...gains.values());
+  return Math.max(0.05, gain / maxGain);
 }
 
 export type WhyFactor = {
@@ -53,7 +50,7 @@ function std(xs: number[], m: number) {
 }
 
 /** 計算一匹馬喺同場內每項特徵嘅加權貢獻。 */
-export function explainHorse(horses: Horse[], horseNo: number, limit = 4): WhyResult | null {
+export function explainHorse(horses: Horse[], horseNo: number, limit = 4, catalog: FeatureRow[] = []): WhyResult | null {
   const target = horses.find((h) => h.no === horseNo);
   if (!target || horses.length < 2) return null;
 
@@ -66,7 +63,7 @@ export function explainHorse(horses: Horse[], horseNo: number, limit = 4): WhyRe
     const sd = std(scores, m);
     if (!isFinite(sd) || sd < 1e-6) continue;
     const z = (stat.score - m) / sd;
-    const weight = featureWeight(def.id);
+    const weight = featureWeight(def.id, catalog);
     const sorted = scores.slice().sort((a, b) => b - a);
     const rank = sorted.findIndex((s) => s <= stat.score) + 1 || horses.length;
     factors.push({

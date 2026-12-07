@@ -6,9 +6,9 @@ export const FEATURE_TIERS = {
   "cards.all_races": "pro", "cards.race1": "guest", "cards.other_top1": "registered",
   "predictor.full": "pro", "predictor.race1": "registered", "predictor.lab": "pro",
   "crossrace.pools": "pro", "poolodds.value": "pro",
-  "explain.prerace": "pro", "explain.postrace": "registered",
+  "explain.prerace": "pro", "explain.postrace": "pro",
   "horse.research": "registered", "horse.training_health": "registered",
   "dashboard.full": "registered", "encyclopedia.full": "registered", "engine.deep": "registered",
-  "features.table": "registered", "features.scores": "pro", "reconcile.full": "registered", "elolog": "registered",
+  "features.table": "registered", "features.scores": "pro", "reconcile.full": "pro", "elolog": "registered",
   "strategy": "pro", "watchlist": "registered", "alerts.raceday": "registered", "telegram.pro_channel": "pro",
 } as const satisfies Record<string, Tier>;

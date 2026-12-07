@@ -13,9 +13,11 @@ describe('網站對帳讀取先驗會籍再回傳',()=>{
     expect(out.races[1]).not.toHaveProperty('picks');
     expect(m.header).toHaveBeenCalledWith('Cache-Control','private, no-store');
   });
-  it.each(['registered','pro'])('%s取完整凍結資料',async tier=>{
+  it.each(['registered','pro'])('%s只取權限內凍結資料',async tier=>{
     m.tier.mockResolvedValue(tier);
-    expect((await (getViewerFrozenRacing as any)({data:{date:'2026-10-25'}})).races[1].picks).toEqual([2]);
+    const out=await (getViewerFrozenRacing as any)({data:{date:'2026-10-25'}});
+    if(tier==='pro') expect(out.races[1].picks).toEqual([2]);
+    else expect(out.races[1]).not.toHaveProperty('picks');
   });
   it('對帳表讀取共用workerFetch且訪客投影',async()=>{
     m.fetch.mockResolvedValue(Response.json({meetings:[{races:[{raceNumber:2,predictedTop4:[8,13,6,2],actualTop4:[8,13,7,6]}]}]}));

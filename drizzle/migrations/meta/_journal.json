@@ -372,6 +372,13 @@
       "when": 1796505977868,
       "tag": "0052_dialogue_reply_notifications",
       "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1796575011403,
+      "tag": "0053_security_membership_boundaries",
+      "breakpoints": true
     }
   ]
 }

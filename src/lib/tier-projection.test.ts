@@ -18,9 +18,9 @@ describe("第二份會員分級", () => {
   it("對帳訪客只見最近已過賽日", () => expect(projectMeetingDates([{ date: "2026-10-25" }, { date: "2026-10-19" }, { date: "2026-10-21" }], "guest", "2026-10-23")).toEqual([{ date: "2026-10-21" }]));
   it("對帳會員保留全日目錄", () => expect(projectMeetingDates([{ date: "2026-10-19" }, { date: "2026-10-21" }], "registered", "2026-10-23")).toHaveLength(2));
   it("今日未完賽拆解需Pro", () => expect(explainTier("2026-10-23", "2026-10-23", false)).toBe("pro"));
-  it("今日已完賽拆解需註冊會員", () => expect(explainTier("2026-10-23", "2026-10-23", true)).toBe("registered"));
-  it("過去賽日拆解需註冊會員", () => expect(explainTier("2026-10-21", "2026-10-23", false)).toBe("registered"));
-  it("功能表實際套用指定級別", () => expect(FEATURE_TIERS).toMatchObject({ "cards.race1": "guest", "cards.other_top1": "registered", "predictor.lab": "pro", "crossrace.pools": "pro", "features.table": "registered" }));
+  it("今日已完賽完整拆解仍需 Pro", () => expect(explainTier("2026-10-23", "2026-10-23", true)).toBe("pro"));
+  it("過去賽日完整拆解仍需 Pro", () => expect(explainTier("2026-10-21", "2026-10-23", false)).toBe("pro"));
+  it("功能表實際套用指定級別", () => expect(FEATURE_TIERS).toMatchObject({ "cards.race1": "guest", "cards.other_top1": "registered", "predictor.lab": "pro", "crossrace.pools": "pro", "features.table": "registered", "reconcile.full": "pro", "explain.postrace": "pro" }));
   it("開閘前會員可見全部場次", () => { const e = resolveEntitlement({ rank: 201, total: 65, gateOpenAt: null, subscription: null }); expect(cardAccess(e.hasPro ? "pro" : "registered", 11)).toBe("full"); });
   it("開閘後第201名無訂閱只見首選名", () => { const e = resolveEntitlement({ rank: 201, total: 201, gateOpenAt: "2026-10-23T00:00:00Z", foundingSlots: 200, subscription: null, now: new Date("2026-10-23T11:00:00Z") }); expect(cardAccess(e.hasPro ? "pro" : "registered", 2)).toBe("name"); });
   it("投影不改寫來源資料", () => { const before = JSON.stringify(picks); projectCardPicks(picks, "registered", 2); expect(JSON.stringify(picks)).toBe(before); });

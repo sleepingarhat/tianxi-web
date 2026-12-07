@@ -13,8 +13,9 @@ export const notificationRuns=createServerFn({method:'POST'}).middleware([requir
   const role=await context.supabase.rpc('has_role',{_user_id:context.userId,_role:'admin'});if(role.error || !role.data)throw new Error('只限管理員');
   const r=await context.supabase.from('watch_job_runs').select('*').order('started_at',{ascending:false}).limit(20);if(r.error)throw new Error('通知紀錄未能讀取');return r.data;
 });
-export const watchFreshness=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).handler(async()=>{
-  const {supabaseAdmin:db}=await import('@/integrations/supabase/client.server');
-  const r=await db.from('watch_job_runs').select('feed_freshness,finished_at').eq('kind','watch').not('feed_freshness','is',null).order('started_at',{ascending:false}).limit(1).maybeSingle();
-  if(r.error)throw new Error('同步時間未能讀取');return r.data?.feed_freshness ?? null;
+export const watchFreshness=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).handler(async({context})=>{
+  // Only member-safe dates; raw job records remain admin-only.
+  const db=context.supabase as unknown as {rpc:(name:string)=>Promise<{data:unknown;error:unknown}>};
+  const r=await db.rpc('member_watch_freshness');
+  if(r.error)throw new Error('同步時間未能讀取');return r.data as Record<string,string|null>|null;
 });
