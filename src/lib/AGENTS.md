@@ -32,3 +32,5 @@
 - Official lookup identities must exist before downstream reads; bounded-read is isolate-local, cloned and single-flight, never authorization. Authenticate owners/Pro before cache hits and project hit-rate after shared caches. Why: synthetic IDs, repeated calls and warm caches cannot grant access.
 - Watch quota fields are service-only column writes; strategy tables add restrictive current-Pro ownership policies; member_watch_freshness exposes only three dates. Why: direct database calls must obey the same membership boundaries as the UI.
 - Public engine-health never persists; the managed-auth hourly sweep records health and reconciles channel entitlement even before charging opens; admin pass revocation reconciles immediately after success. Why: visitors cannot write monitoring history and payment failure cannot evade pre-gate revocation.
+
+- Stale-chunk import failures auto-reload once (chunk-reload.ts). Why: old phone pages must not hit the error screen after publish.

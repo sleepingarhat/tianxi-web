@@ -9,6 +9,7 @@ import {
   type ErrorComponentProps,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
+import { reloadOnceForChunkError } from "@/lib/chunk-reload";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -41,6 +42,7 @@ function NotFoundComponent() {
 function ErrorComponent({ error }: ErrorComponentProps) {
   console.error(error);
   useEffect(() => {
+    if (reloadOnceForChunkError(error)) return;
     reportLovableError(error, { boundary: "tanstack_root_error_component" });
   }, [error]);
 
@@ -145,6 +147,13 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  useEffect(() => {
+    const onPreload = (e: Event) => { const err = (e as Event & { payload?: unknown }).payload; if (reloadOnceForChunkError(err ?? "Importing a module script failed")) e.preventDefault(); };
+    const onRejection = (e: PromiseRejectionEvent) => { reloadOnceForChunkError(e.reason); };
+    window.addEventListener("vite:preloadError", onPreload);
+    window.addEventListener("unhandledrejection", onRejection);
+    return () => { window.removeEventListener("vite:preloadError", onPreload); window.removeEventListener("unhandledrejection", onRejection); };
+  }, []);
   useEffect(() => { if ('serviceWorker' in navigator && window.top === window.self) void navigator.serviceWorker.register('/sw.js').catch(() => {}); }, []);
   useEffect(() => {
     let identity: KnownIdentity = undefined;
