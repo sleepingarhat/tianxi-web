@@ -34,3 +34,5 @@
 - Public engine-health never persists; the managed-auth hourly sweep records health and reconciles channel entitlement even before charging opens; admin pass revocation reconciles immediately after success. Why: visitors cannot write monitoring history and payment failure cannot evade pre-gate revocation.
 
 - Stale-chunk import failures auto-reload once (chunk-reload.ts). Why: old phone pages must not hit the error screen after publish.
+- /.well-known/search is the public Search for Agents route: it calls server-side searchUpstream (authenticated connector, public index only), never a public upstream URL; markdown out, 503+Retry-After on failure, per-IP isolate-local limit; never touches /api/mcp. Why: 2026-12-05 public upstream stays closed; public discovery separate from Pro.
+- Pre-race odds ladder (odds-ladder*.ts, racing_odds_ladder_*) is research-only, service-only and append-only; never read it into T-90 frozen picks, features or training. Queries must stay byte-identical to the HKJC whitelist. Why: post-lock odds must not contaminate pre-lock evidence.

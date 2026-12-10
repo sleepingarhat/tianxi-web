@@ -1000,6 +1000,112 @@ export type Database = {
         }
         Relationships: []
       }
+      racing_odds_ladder_captures: {
+        Row: {
+          captured_at: string
+          hkjc_pla_last_update: string | null
+          hkjc_win_last_update: string | null
+          id: string
+          offset_minutes: number
+          pla_pool_total: number | null
+          pla_sell_status: string | null
+          post_time: string
+          race_date: string
+          race_number: number
+          raw_odds: NonNullable<Json>
+          raw_pools: NonNullable<Json>
+          raw_sha256: string
+          runner_count: number
+          venue: string
+          win_pool_total: number | null
+          win_sell_status: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          captured_at?: string
+          hkjc_pla_last_update?: string | null
+          hkjc_win_last_update?: string | null
+          id?: string
+          offset_minutes: number
+          pla_pool_total?: number | null
+          pla_sell_status?: string | null
+          post_time: string
+          race_date: string
+          race_number: number
+          raw_odds: NonNullable<Json>
+          raw_pools: NonNullable<Json>
+          raw_sha256: string
+          runner_count: number
+          venue: string
+          win_pool_total?: number | null
+          win_sell_status?: string | null
+        }
+        Update: {
+          captured_at?: string
+          hkjc_pla_last_update?: string | null
+          hkjc_win_last_update?: string | null
+          id?: string
+          offset_minutes?: number
+          pla_pool_total?: number | null
+          pla_sell_status?: string | null
+          post_time?: string
+          race_date?: string
+          race_number?: number
+          raw_odds?: NonNullable<Json>
+          raw_pools?: NonNullable<Json>
+          raw_sha256?: string
+          runner_count?: number
+          venue?: string
+          win_pool_total?: number | null
+          win_sell_status?: string | null
+        }
+        Relationships: []
+      }
+      racing_odds_ladder_runners: {
+        Row: {
+          capture_id: string
+          captured_at: string
+          horse_number: number
+          offset_minutes: number
+          pla_odds: number | null
+          race_date: string
+          race_number: number
+          venue: string
+          win_odds: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          capture_id: string
+          captured_at: string
+          horse_number: number
+          offset_minutes: number
+          pla_odds?: number | null
+          race_date: string
+          race_number: number
+          venue: string
+          win_odds?: number | null
+        }
+        Update: {
+          capture_id?: string
+          captured_at?: string
+          horse_number?: number
+          offset_minutes?: number
+          pla_odds?: number | null
+          race_date?: string
+          race_number?: number
+          venue?: string
+          win_odds?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "racing_odds_ladder_runners_capture_id_fkey"
+            columns: ["capture_id"]
+            isOneToOne: false
+            referencedRelation: "racing_odds_ladder_captures"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       racing_official_collection_leases: {
         Row: {
           expires_at: string

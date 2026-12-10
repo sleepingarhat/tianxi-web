@@ -53,6 +53,7 @@ import { Route as TrackRecordRouteImport } from './routes/track-record'
 import { Route as ValueTrendRouteImport } from './routes/value-trend'
 import { Route as WatchlistRouteImport } from './routes/watchlist'
 import { Route as WithdrawalsRouteImport } from './routes/withdrawals'
+import { Route as DotwellKnownSearchRouteImport } from './routes/[.]well-known/search'
 import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticated/account'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as ApiMcpRouteImport } from './routes/api/mcp'
@@ -110,6 +111,7 @@ import { Route as ApiPublicJobsHkjcChangesRouteImport } from './routes/api/publi
 import { Route as ApiPublicJobsHkjcEvidenceSyncRouteImport } from './routes/api/public/jobs/hkjc-evidence-sync'
 import { Route as ApiPublicJobsHorseWatchRouteImport } from './routes/api/public/jobs/horse-watch'
 import { Route as ApiPublicJobsNotifyEventsRouteImport } from './routes/api/public/jobs/notify-events'
+import { Route as ApiPublicJobsOddsLadderRouteImport } from './routes/api/public/jobs/odds-ladder'
 import { Route as ApiPublicJobsRaceResultsDispatchRouteImport } from './routes/api/public/jobs/race-results-dispatch'
 import { Route as ApiPublicJobsRacecoursePhotosRouteImport } from './routes/api/public/jobs/racecourse-photos'
 import { Route as ApiPublicJobsRacedayAlertsRouteImport } from './routes/api/public/jobs/raceday-alerts'
@@ -347,6 +349,11 @@ const WatchlistRoute = WatchlistRouteImport.update({
 const WithdrawalsRoute = WithdrawalsRouteImport.update({
   id: '/withdrawals',
   path: '/withdrawals',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DotwellKnownSearchRoute = DotwellKnownSearchRouteImport.update({
+  id: '/.well-known/search',
+  path: '/.well-known/search',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAccountRoute = AuthenticatedAccountRouteImport.update({
@@ -654,6 +661,11 @@ const ApiPublicJobsNotifyEventsRoute =
     path: '/api/public/jobs/notify-events',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicJobsOddsLadderRoute = ApiPublicJobsOddsLadderRouteImport.update({
+  id: '/api/public/jobs/odds-ladder',
+  path: '/api/public/jobs/odds-ladder',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicJobsRaceResultsDispatchRoute =
   ApiPublicJobsRaceResultsDispatchRouteImport.update({
     id: '/api/public/jobs/race-results-dispatch',
@@ -805,6 +817,7 @@ export interface FileRoutesByFullPath {
   '/value-trend': typeof ValueTrendRoute
   '/watchlist': typeof WatchlistRoute
   '/withdrawals': typeof WithdrawalsRoute
+  '/.well-known/search': typeof DotwellKnownSearchRoute
   '/account': typeof AuthenticatedAccountRouteWithChildren
   '/admin': typeof AuthenticatedAdminRouteWithChildren
   '/api/mcp': typeof ApiMcpRoute
@@ -862,6 +875,7 @@ export interface FileRoutesByFullPath {
   '/api/public/jobs/hkjc-evidence-sync': typeof ApiPublicJobsHkjcEvidenceSyncRoute
   '/api/public/jobs/horse-watch': typeof ApiPublicJobsHorseWatchRoute
   '/api/public/jobs/notify-events': typeof ApiPublicJobsNotifyEventsRoute
+  '/api/public/jobs/odds-ladder': typeof ApiPublicJobsOddsLadderRoute
   '/api/public/jobs/race-results-dispatch': typeof ApiPublicJobsRaceResultsDispatchRoute
   '/api/public/jobs/racecourse-photos': typeof ApiPublicJobsRacecoursePhotosRoute
   '/api/public/jobs/raceday-alerts': typeof ApiPublicJobsRacedayAlertsRoute
@@ -923,6 +937,7 @@ export interface FileRoutesByTo {
   '/value-trend': typeof ValueTrendRoute
   '/watchlist': typeof WatchlistRoute
   '/withdrawals': typeof WithdrawalsRoute
+  '/.well-known/search': typeof DotwellKnownSearchRoute
   '/account': typeof AuthenticatedAccountRouteWithChildren
   '/api/mcp': typeof ApiMcpRoute
   '/checkout/return': typeof CheckoutReturnRoute
@@ -979,6 +994,7 @@ export interface FileRoutesByTo {
   '/api/public/jobs/hkjc-evidence-sync': typeof ApiPublicJobsHkjcEvidenceSyncRoute
   '/api/public/jobs/horse-watch': typeof ApiPublicJobsHorseWatchRoute
   '/api/public/jobs/notify-events': typeof ApiPublicJobsNotifyEventsRoute
+  '/api/public/jobs/odds-ladder': typeof ApiPublicJobsOddsLadderRoute
   '/api/public/jobs/race-results-dispatch': typeof ApiPublicJobsRaceResultsDispatchRoute
   '/api/public/jobs/racecourse-photos': typeof ApiPublicJobsRacecoursePhotosRoute
   '/api/public/jobs/raceday-alerts': typeof ApiPublicJobsRacedayAlertsRoute
@@ -1044,6 +1060,7 @@ export interface FileRoutesById {
   '/value-trend': typeof ValueTrendRoute
   '/watchlist': typeof WatchlistRoute
   '/withdrawals': typeof WithdrawalsRoute
+  '/.well-known/search': typeof DotwellKnownSearchRoute
   '/_authenticated/account': typeof AuthenticatedAccountRouteWithChildren
   '/_authenticated/admin': typeof AuthenticatedAdminRouteWithChildren
   '/api/mcp': typeof ApiMcpRoute
@@ -1101,6 +1118,7 @@ export interface FileRoutesById {
   '/api/public/jobs/hkjc-evidence-sync': typeof ApiPublicJobsHkjcEvidenceSyncRoute
   '/api/public/jobs/horse-watch': typeof ApiPublicJobsHorseWatchRoute
   '/api/public/jobs/notify-events': typeof ApiPublicJobsNotifyEventsRoute
+  '/api/public/jobs/odds-ladder': typeof ApiPublicJobsOddsLadderRoute
   '/api/public/jobs/race-results-dispatch': typeof ApiPublicJobsRaceResultsDispatchRoute
   '/api/public/jobs/racecourse-photos': typeof ApiPublicJobsRacecoursePhotosRoute
   '/api/public/jobs/raceday-alerts': typeof ApiPublicJobsRacedayAlertsRoute
@@ -1166,6 +1184,7 @@ export interface FileRouteTypes {
     | '/value-trend'
     | '/watchlist'
     | '/withdrawals'
+    | '/.well-known/search'
     | '/account'
     | '/admin'
     | '/api/mcp'
@@ -1223,6 +1242,7 @@ export interface FileRouteTypes {
     | '/api/public/jobs/hkjc-evidence-sync'
     | '/api/public/jobs/horse-watch'
     | '/api/public/jobs/notify-events'
+    | '/api/public/jobs/odds-ladder'
     | '/api/public/jobs/race-results-dispatch'
     | '/api/public/jobs/racecourse-photos'
     | '/api/public/jobs/raceday-alerts'
@@ -1284,6 +1304,7 @@ export interface FileRouteTypes {
     | '/value-trend'
     | '/watchlist'
     | '/withdrawals'
+    | '/.well-known/search'
     | '/account'
     | '/api/mcp'
     | '/checkout/return'
@@ -1340,6 +1361,7 @@ export interface FileRouteTypes {
     | '/api/public/jobs/hkjc-evidence-sync'
     | '/api/public/jobs/horse-watch'
     | '/api/public/jobs/notify-events'
+    | '/api/public/jobs/odds-ladder'
     | '/api/public/jobs/race-results-dispatch'
     | '/api/public/jobs/racecourse-photos'
     | '/api/public/jobs/raceday-alerts'
@@ -1404,6 +1426,7 @@ export interface FileRouteTypes {
     | '/value-trend'
     | '/watchlist'
     | '/withdrawals'
+    | '/.well-known/search'
     | '/_authenticated/account'
     | '/_authenticated/admin'
     | '/api/mcp'
@@ -1461,6 +1484,7 @@ export interface FileRouteTypes {
     | '/api/public/jobs/hkjc-evidence-sync'
     | '/api/public/jobs/horse-watch'
     | '/api/public/jobs/notify-events'
+    | '/api/public/jobs/odds-ladder'
     | '/api/public/jobs/race-results-dispatch'
     | '/api/public/jobs/racecourse-photos'
     | '/api/public/jobs/raceday-alerts'
@@ -1526,6 +1550,7 @@ export interface RootRouteChildren {
   ValueTrendRoute: typeof ValueTrendRoute
   WatchlistRoute: typeof WatchlistRoute
   WithdrawalsRoute: typeof WithdrawalsRoute
+  DotwellKnownSearchRoute: typeof DotwellKnownSearchRoute
   ApiMcpRoute: typeof ApiMcpRoute
   CheckoutReturnRoute: typeof CheckoutReturnRoute
   EngineAuditRoute: typeof EngineAuditRoute
@@ -1559,6 +1584,7 @@ export interface RootRouteChildren {
   ApiPublicJobsHkjcEvidenceSyncRoute: typeof ApiPublicJobsHkjcEvidenceSyncRoute
   ApiPublicJobsHorseWatchRoute: typeof ApiPublicJobsHorseWatchRoute
   ApiPublicJobsNotifyEventsRoute: typeof ApiPublicJobsNotifyEventsRoute
+  ApiPublicJobsOddsLadderRoute: typeof ApiPublicJobsOddsLadderRoute
   ApiPublicJobsRaceResultsDispatchRoute: typeof ApiPublicJobsRaceResultsDispatchRoute
   ApiPublicJobsRacecoursePhotosRoute: typeof ApiPublicJobsRacecoursePhotosRoute
   ApiPublicJobsRacedayAlertsRoute: typeof ApiPublicJobsRacedayAlertsRoute
@@ -1887,6 +1913,13 @@ declare module '@tanstack/react-router' {
       path: '/withdrawals'
       fullPath: '/withdrawals'
       preLoaderRoute: typeof WithdrawalsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/.well-known/search': {
+      id: '/.well-known/search'
+      path: '/.well-known/search'
+      fullPath: '/.well-known/search'
+      preLoaderRoute: typeof DotwellKnownSearchRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/account': {
@@ -2288,6 +2321,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicJobsNotifyEventsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/jobs/odds-ladder': {
+      id: '/api/public/jobs/odds-ladder'
+      path: '/api/public/jobs/odds-ladder'
+      fullPath: '/api/public/jobs/odds-ladder'
+      preLoaderRoute: typeof ApiPublicJobsOddsLadderRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/jobs/race-results-dispatch': {
       id: '/api/public/jobs/race-results-dispatch'
       path: '/api/public/jobs/race-results-dispatch'
@@ -2556,6 +2596,7 @@ const rootRouteChildren: RootRouteChildren = {
   ValueTrendRoute: ValueTrendRoute,
   WatchlistRoute: WatchlistRoute,
   WithdrawalsRoute: WithdrawalsRoute,
+  DotwellKnownSearchRoute: DotwellKnownSearchRoute,
   ApiMcpRoute: ApiMcpRoute,
   CheckoutReturnRoute: CheckoutReturnRoute,
   EngineAuditRoute: EngineAuditRoute,
@@ -2590,6 +2631,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicJobsHkjcEvidenceSyncRoute: ApiPublicJobsHkjcEvidenceSyncRoute,
   ApiPublicJobsHorseWatchRoute: ApiPublicJobsHorseWatchRoute,
   ApiPublicJobsNotifyEventsRoute: ApiPublicJobsNotifyEventsRoute,
+  ApiPublicJobsOddsLadderRoute: ApiPublicJobsOddsLadderRoute,
   ApiPublicJobsRaceResultsDispatchRoute: ApiPublicJobsRaceResultsDispatchRoute,
   ApiPublicJobsRacecoursePhotosRoute: ApiPublicJobsRacecoursePhotosRoute,
   ApiPublicJobsRacedayAlertsRoute: ApiPublicJobsRacedayAlertsRoute,
