@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "kind": "frozen_stratified_attribution_proxy",
   "disclaimer": "呢組數解釋「凍結四揀同實際頭4重疊」，唔係馬匹勝出因果，亦唔係 TreeSHAP。SHAP 要喺引擎倉用同一版 booster 先計。",
-  "engine": "TX-Oracle v3.2",
+  "engine": "TX-Oracle v3",
   "source": "GET /api/analyze/hit-rate + hit-rate-rollup",
   "window": {
     "from": "2026-03-27",

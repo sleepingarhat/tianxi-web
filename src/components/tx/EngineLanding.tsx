@@ -6,6 +6,8 @@ import { FoundingMemberOffer } from "./FoundingMemberOffer";
 import { MoatSection } from "./MoatSection";
 import { WeeklyRacecoursePosters } from "./RacecoursePhoto";
 import { TxCta } from "./ui";
+import { HonestNumbersCard } from "./HonestNumbersCard";
+import { PlansAndChannels } from "./PlansAndChannels";
 
 /** 首頁：分段講解天喜賽馬預測引擎（參考「一段一功能 + 手機示意 + 編號標註」版式）。示意畫面唔係真實預測。 */
 
@@ -105,7 +107,7 @@ export function EngineLanding() {
               <Link to="/dialogue" className="text-[12px] font-bold text-gold underline underline-offset-4">與開發者對話</Link>
             </p>
             <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-ink-3">
-              {["限時免費 · Pro 全站功能", "凍結預測唔改", "負數照實列"].map((t) => <li key={t} className="flex items-center gap-1"><Check className="h-3.5 w-3.5 text-win" aria-hidden />{t}</li>)}
+              {["免費階段 · 現階段唔收款", "凍結預測唔改", "負數照實列"].map((t) => <li key={t} className="flex items-center gap-1"><Check className="h-3.5 w-3.5 text-win" aria-hidden />{t}</li>)}
             </ul>
           </div>
           <div className="flex justify-center gap-4">
@@ -113,6 +115,8 @@ export function EngineLanding() {
           </div>
         </div>
       </section>
+      <HonestNumbersCard />
+      <PlansAndChannels />
       <WeeklyRacecoursePosters />
       <MoatSection />
 

@@ -47,6 +47,7 @@ function Src({ path }: { path: string }) {
 function ModelPage() {
   return <AppShell page="dashboard" ticker="模型說明 · 公式與特徵公開">
     <PageHead en="Public model" title="模型說明" desc="TX-Oracle v3：Elo 評分加 LightGBM 排名模型。以下內容逐項對照公開源碼，可自行核對。" />
+    <p className="mx-4 mt-2 rounded-[8px] border border-gold-strong/50 bg-gold-bg p-3 text-[13px] text-ink">正式凍結戰績：天喜四揀平均 1.89／場；同場 T−90 熱門 2.17／場（2026-11-18 至 12-09，7 個賽日，53 場同場比較）；收市熱門 2.231／場；目標 3／4（未達標）。p_win 由 Harville 推出，暫未校準。下面候選數字屬研究，唔係正式成績。</p>
 
     <div className="mx-4 my-3 flex flex-wrap gap-4 text-[12px] text-gold"><Link to="/prediction-reconciliation">預測分與賽果對帳</Link><Link to="/elo-log">Elo 每日更新</Link><a href="https://github.com/sleepingarhat/tianxi-racing/blob/main/MODEL.md" target="_blank" rel="noopener noreferrer">繁體中文文件</a><a href="https://github.com/sleepingarhat/tianxi-racing/blob/main/MODEL.en.md" target="_blank" rel="noopener noreferrer">English 原始資料</a></div>
     <div className="mx-4 my-3"><P>中文為主要說明；公式及特徵英文識別保留，方便與原始程式逐項對照。overall 指總體軸，gain 指樹分裂改善量，split 指分裂使用次數，LambdaRank 指名次排序訓練。</P></div>
@@ -67,7 +68,7 @@ function ModelPage() {
     <Card title="完整重建與逐日校準 · 最新核對報告" en="未通過升版驗收">
       <P>修復後完整重建 {calibration.rows.toLocaleString()} 行／{calibration.races.toLocaleString()} 場，涵蓋2016年9月3日至2026年10月14日。95欄輸入使用正式52項訓練特徵；134行來源缺配對全部重新納入，場次／馬匹鍵無重複。</P>
       <P>796輪候選模型先用更早資料訓練，於79場驗證校準，再全資料重擬合。11個賽日107場逐日測試只用更早賽日資料，數值健康閘11/11通過。最新τ_elo={calibration.fullTraining.tau_elo.toFixed(3)}，不再貼近100上限；α接近1按現行健康閘不屬失敗。</P>
-      <div className="mt-3 grid gap-3 text-[13px] sm:grid-cols-3"><div className="text-ink">候選四揀平均<b className="block text-lg">{calibration.candidateMean.toFixed(2)}／4</b></div><div className="text-ink">同批收市頭四熱門<b className="block text-lg">{calibration.marketMean.toFixed(2)}／4</b></div><div className="text-loss">升版狀態<b className="block text-lg">保持現行模型</b></div></div>
+      <div className="mt-3 grid gap-3 text-[13px] sm:grid-cols-3"><div className="text-ink">候選四揀平均（候選、未升版、未通過研究驗收）<b className="block text-lg">{calibration.candidateMean.toFixed(2)}／4</b></div><div className="text-ink">候選研究同批107場收市頭四熱門（研究樣本，非正式戰績）<b className="block text-lg">{calibration.marketMean.toFixed(2)}／4</b></div><div className="text-loss">升版狀態<b className="block text-lg">保持現行模型</b></div></div>
       <P><b>數值健康閘通過不等於升版：</b>候選命中低於同批市場及目標3／4；正式α=0.88融合未重播，近期34行baseline缺值已查明：33匹馬及1位練馬師無嚴格較早快照；導出器要求三軸齊全，與網站可用軸重分配不同，融合對照仍未驗收。以下屬隔離研究預測，收市賠率只作賽後對照，不是正式凍結戰績。</P>
       <div className="mt-3 overflow-x-auto"><table className="w-full text-left text-[12px]"><thead className="text-ink-3"><tr><th>賽日</th><th>場數</th><th>候選／4</th><th>市場／4</th><th>數值健康閘</th></tr></thead><tbody className="divide-y divide-hairline">{calibration.days.map(d => <tr key={d.date}><td className="py-2 whitespace-nowrap">{d.date}</td><td>{d.races}</td><td>{d.candidateMean.toFixed(2)}</td><td>{d.marketMean.toFixed(2)}</td><td className="text-brand">通過</td></tr>)}</tbody></table></div>
       <P>10月14日缺可靠原始鎖點副本，未做過正式自動恢復驗收。逐場巡查已部署，沿用5分鐘鎖點；異常事件觸發Telegram通知，通道測試已送達。下一賽日真正捕獲／恢復仍待驗收；任何重訓不改凍結、原始副本或歷史戰績。</P>

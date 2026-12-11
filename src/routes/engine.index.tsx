@@ -57,7 +57,7 @@ function EnginePage() {
   const s = roll.data?.summary || roll.data;
 
   return (
-    <AppShell page="engine" ticker="TX-Oracle v3.2 · 兩層集成 · 健康閘運行中">
+    <AppShell page="engine" ticker="TX-Oracle v3 · 兩層集成 · 健康閘運行中">
       <PageHead
         en="Prediction engine"
         title="預測引擎 TX-Oracle v3"
